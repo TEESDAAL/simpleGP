@@ -1,14 +1,16 @@
 package gp.core.initializer;
 
+import com.google.common.reflect.TypeToken;
 import gp.core.breeder.SimpleSelectionMechanism;
 import gp.core.primitive_set.PrimitiveSet;
-import gp.impl.individual.typed_tree.Node;
-import gp.impl.individual.typed_tree.NodeCreator;
+import gp.impl.individual.tree.Node;
+import gp.impl.individual.tree.NodeCreator;
 import gp.impl.selector.random.RandomSampler;
 import util.random.RandomSource;
 
 import java.util.Objects;
 import java.util.Optional;
+
 
 /**
  * Interface for constructing genetic programming trees recursively.
@@ -17,7 +19,7 @@ import java.util.Optional;
  * @param <R> The return/output type
  */
 public interface TreeConstructor<T, R> extends IndividualInitialiser<
-        ImmutableNode<T, R, ?, ?>
+        Node<T, R, ?>
 > {
     /**
      * Gets the random number generator.
@@ -60,10 +62,10 @@ public interface TreeConstructor<T, R> extends IndividualInitialiser<
      * successful
      */
     default <ReturnType> Optional<
-            ImmutableNode<T, ReturnType, ?, ?>
+            Node<T, ReturnType, ?>
     > recursivelyConstructIndividual(
             final int currentDepth,
-            final Class<ReturnType> returnType
+            final TypeToken<ReturnType> returnType
     ) {
         if (shouldTerminate(currentDepth)) {
             return RandomSampler.sample(
@@ -80,10 +82,10 @@ public interface TreeConstructor<T, R> extends IndividualInitialiser<
                 this.random()
         ).flatMap(n -> n.function().toNode(
                 n.name(),
-                new NodeCreator<>() {
+                new NodeCreator<T>() {
                     @Override
-                    public <NewR> Optional<ImmutableNode<T, NewR, ?, ?>> get(
-                            Class<NewR> returnType
+                    public <NewR> Optional<Node<T, NewR, ?>> createNode(
+                            TypeToken<NewR> returnType
                     ) {
                         return constructor.recursivelyConstructIndividual(
                                 currentDepth + 1,

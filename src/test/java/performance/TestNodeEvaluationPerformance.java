@@ -4,39 +4,45 @@ import example.function_approximation.DefaultInitialiser;
 import gp.core.primitive_set.PrimitiveSet;
 import gp.core.primitive_set.PrimitiveSetBuilder;
 import org.junit.jupiter.api.Test;
-import util.Pair;
+import util.DataPoint;
 import util.Repeat;
 import util.random.RandomSource;
 
+import static gp.impl.individual.tree.tree_utils.CommonTypeTokens.ANY;
+import static gp.impl.individual.tree.tree_utils.CommonTypeTokens.DOUBLE;
+import static gp.impl.individual.tree.tree_utils.CommonTypeTokens.STR;
+
 public class TestNodeEvaluationPerformance {
-    PrimitiveSet<Pair<Double, Double>> primitiveSet = PrimitiveSetBuilder.<Pair<Double, Double>>empty()
-        .addUncachedTerminal("x", Pair::first, Double.class)
-        .addUncachedTerminal("y", Pair::second, Double.class)
-        .addNonTerminal("max", Math::max, Double.class, Double.class, Double.class)
-        .addNonTerminal("min", Math::min, Double.class, Double.class, Double.class)
-        .addNonTerminal("neg", x -> -x, Double.class, Double.class)
-        .addNonTerminal("toStr", Object::toString, Object.class, String.class)
-        .build();
+    final PrimitiveSet<DataPoint<Double, Double>> primitiveSet =
+            PrimitiveSetBuilder.<DataPoint<Double, Double>>empty()
+            .addUncachedTerminal("x", DataPoint::x, DOUBLE)
+            .addUncachedTerminal("y", DataPoint::y, DOUBLE)
+            .addNonTerminal("max", Math::max, DOUBLE, DOUBLE, DOUBLE)
+            .addNonTerminal("min", Math::min, DOUBLE, DOUBLE, DOUBLE)
+            .addNonTerminal("neg", x -> -x, DOUBLE, DOUBLE)
+            .addNonTerminal("toStr", Object::toString, ANY, STR)
+            .build();
     @Test
     public void checkNodeEvaluationTimes() {
         final RandomSource rand = RandomSource.of(12);
-        final var pop = new DefaultInitialiser<>(
-            rand, primitiveSet, String.class
+        final var pop =
+                new DefaultInitialiser<>(
+            rand, primitiveSet, STR, 7
         ).initialize();
         System.out.println("WARMUP");
         Repeat.of(
             100,
-            () -> pop.individuals().forEach(p -> p.evaluate(Pair.of(
+            () -> pop.individuals().forEach(p -> p.evaluate(DataPoint.of(
                 rand.nextDouble(-10, 10),
-                rand.nextDouble(-10, 10))
-            ))
+                rand.nextDouble(-10, 10)
+            )))
         );
 
         final long start = System.currentTimeMillis();
         final int testEvals = 1000;
         Repeat.of(
             1000,
-            () -> pop.individuals().forEach(p -> p.evaluate(Pair.of(
+            () -> pop.individuals().forEach(p -> p.evaluate(DataPoint.of(
                 rand.nextDouble(-10, 10),
                 rand.nextDouble(-10, 10))
             ))

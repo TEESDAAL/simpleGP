@@ -13,12 +13,11 @@ public non-sealed interface Progenitor<
         return Optional.of(this);
     }
     @Override
-    default Optional<Descendant<?, ?>> asDescendant() {
+    default Optional<Descendant<?, ?, ?>> asDescendant() {
         return Optional.empty();
     }
 }
+
 record ProgenitorImpl<
         Init extends Initialiser<?>
->(
-        Init source
-) implements Progenitor<Init> {}
+>(Init source) implements Progenitor<Init> {}

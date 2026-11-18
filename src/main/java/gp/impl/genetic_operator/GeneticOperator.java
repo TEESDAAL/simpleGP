@@ -1,6 +1,5 @@
 package gp.impl.genetic_operator;
 
-import gp.core.individual.Individual;
 import gp.impl.individual.lineage.Lineage;
 import util.operator.Operator;
 import util.sequence.Sequence;
@@ -9,67 +8,104 @@ import java.util.ArrayList;
 import java.util.List;
 
 public abstract class GeneticOperator<
-        T, R,
-        P extends Individual<?,?>,
-        PIntermediate,
-        Intermediate,
-        I extends Individual<T,R>,
-        Self extends GeneticOperator<T, R, P, PIntermediate, Intermediate, I, Self>
-> implements Operator<P, Sequence<I>> {
+        Parent extends Lineaged,
+        ParentIntermediate,
+        ChildIntermediate,
+        Child extends Lineaged,
+        Self extends GeneticOperator<
+                Parent,
+                ParentIntermediate,
+                ChildIntermediate,
+                Child,
+                Self
+        >
+> implements Operator<Parent, Sequence<Child>> {
     /**
      * Produces output from a list of parents.
      *
      * @param parents The list of parents to operate on
      * @return The produced output
      */
-    public final Sequence<I> produce(List<P> parents) {
-        boolean shouldTrack = false;
-        final List<PIntermediate> intermediateParents = new ArrayList<>(parents.size());
-        for (final P parent : parents) {
-            shouldTrack |= parent.lineage().isTracked();
-            intermediateParents.add(unwrap(parent));
-        }
+    public final Sequence<Child> produce(List<Parent> parents) {
+        final List<ParentIntermediate> intermediateParents = new ArrayList<>(
+                parents.size()
+        );
+        final boolean shouldTrack = shouldTrackAndPopulateParents(
+                parents,
+                intermediateParents
+        );
+
         if (shouldTrack) {
             return produceUntracked(intermediateParents).map(
-                i -> wrap(i, Lineage.untracked)
+                    i -> wrap(i, Lineage.UNTRACKED)
             );
         }
+
         return produceUntracked(intermediateParents).map(
-                i -> this.wrap(i, Lineage.descendant(
-                        self(), parents
-                ))
+                i -> this.wrap(
+                        i, Lineage.descendant(
+                                self(),
+                                parents
+                        )
+                )
         );
     }
 
-    /**
-     * @return this, allows for the recovery of the original type/generic.
-     */
-    abstract protected Self self();
+    private boolean shouldTrackAndPopulateParents(
+            List<Parent> parents,
+            List<ParentIntermediate> intermediateParents
+    ) {
+        boolean shouldTrack = false;
+        for (final Parent parent : parents) {
+            shouldTrack |= parent.lineage().isTracked();
+            intermediateParents.add(unwrap(parent));
+        }
+        return shouldTrack;
+    }
 
     /**
-     * The abstract method that converts the parent type into whatever intermediate type.
+     * The abstract method that converts the parent type into
+     * whatever intermediate type.
+     *
      * @param parent The parent individual
      * @return The returned individual
      */
-    abstract protected PIntermediate unwrap(P parent);
+    protected abstract ParentIntermediate unwrap(Parent parent);
 
     /**
      * The abstract method that converts the base output into the desired type.
      * Also allows wrapping up the linage.
-     * @param intermediateForm The intermediate form of the operation,
-     *   usually this will end up looking like being the underlying tree.
-     * @param lineage The Linage of this produced individual.
-     *   Will be {@link Lineage.untracked} if *all* the parents are untracked
+     *
+     * @param intermediateForm The intermediate form of the
+     *                         operation, usually this will end up
+     *                         looking like being the underlying tree.
+     * @param lineage          The Linage of this produced individual.
+     *                         Will be {@link Lineage#UNTRACKED} if
+     *                         <i>all</i> the parents are untracked.
      * @return The desired final individual.
      */
-    abstract protected I wrap(Intermediate intermediateForm, Lineage lineage);
+    protected abstract Child wrap(
+            ChildIntermediate intermediateForm,
+            Lineage lineage
+    );
 
     /**
      * The production method the implementor will call.
-     * The future implementations of this method do not have to handle tracking lineage.
+     * The future implementations of this method do not have to
+     * handle tracking lineage.
+     *
      * @param parents The parents that produced the given individual.
      * @return The sequence of produced individuals.
      */
-    abstract protected Sequence<Intermediate> produceUntracked(List<PIntermediate> parents);
-}
+    protected abstract Sequence<ChildIntermediate> produceUntracked(
+            List<ParentIntermediate> parents
+    );
 
+    /**
+     * @return this, allows for the recovery of the original type/generic.
+     */
+    @SuppressWarnings("unchecked")
+    protected final Self self() {
+        return (Self) this;
+    }
+}

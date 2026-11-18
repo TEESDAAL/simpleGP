@@ -98,9 +98,9 @@ import java.io.Serializable;
  *
  * <p><b>Changes Since V7:</b> A documentation error in MersenneTwisterFast
  * (but not MersenneTwister) stated that nextDouble selects uniformly from
- * the full-open interval [0,1].  It does not.  nextDouble's contract is
+ * the full-open interval [0, 1].  It does not.  nextDouble's contract is
  * identical across MersenneTwisterFast, MersenneTwister, and java.util.Random,
- * namely, selection in the half-open interval [0,1).  That is, 1.0 should
+ * namely, selection in the half-open interval [0, 1).  That is, 1.0 should
  * not be returned.  A similar contract exists in nextFloat.
  *
  * <p><b>Changes Since V6:</b> License has changed from LGPL to BSD.
@@ -443,14 +443,21 @@ public class MersenneTwisterFast implements Serializable, RandomSource {
     public boolean nextBoolean(double probability) {
         int y;
         int z;
-        if (0.0 > probability || probability > 1.0) {
-            throw new IllegalArgumentException("Probability must be between 0.0 and 1.0 inclusive.");
-        }
-        if (probability == 0.0) {
-            return false;
-        }
-        if (probability == 1.0) {
-            return true;
+        switch (probability) {
+            case double v when v > 1.0 ->
+                    throw new IllegalArgumentException(
+                            "Probability must be between 0.0 and 1.0 inclusive.");
+            case double v when v > 1.0 ->
+                    throw new IllegalArgumentException(
+                            "Probability must be between 0.0 and 1.0 inclusive.");
+            case 0.0 -> {
+                return false;
+            }
+            case 1.0 -> {
+                return true;
+            }
+            default -> {
+            }
         }
 
         if (mti >= N) {
@@ -642,7 +649,7 @@ public class MersenneTwisterFast implements Serializable, RandomSource {
     }
 
     /**
-     * Returns a random double in the half-open range from [0.0,1.0).  Thus 0.0 is a valid
+     * Returns a random double in the half-open range from [0.0, 1.0).  Thus 0.0 is a valid
      * result but 1.0 is not.
      */
     public double nextDouble() {
@@ -704,7 +711,7 @@ public class MersenneTwisterFast implements Serializable, RandomSource {
     }
 
     /**
-     * Returns a random float in the half-open range from [0.0f,1.0f).  Thus 0.0f is a valid
+     * Returns a random float in the half-open range from [0.0f, 1.0f).  Thus 0.0f is a valid
      * result but 1.0f is not.
      */
     public float nextFloat() {

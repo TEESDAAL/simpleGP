@@ -66,14 +66,13 @@ public class RepeatTest {
     @Test
     public void testRepeatWithException() {
         final AtomicInteger counter = new AtomicInteger(0);
-        assertThrows(RuntimeException.class, () -> {
-            Repeat.of(5, () -> {
-                counter.incrementAndGet();
-                if (counter.get() == 3) {
-                    throw new RuntimeException("Test exception");
-                }
-            });
-        });
+        assertThrows(RuntimeException.class, () -> Repeat.of(5, () -> {
+            counter.incrementAndGet();
+            if (counter.get() == 3) {
+                throw new RuntimeException("Test exception");
+            }
+        })
+        );
         // Counter should have been incremented before exception
         assertEquals(3, counter.get());
     }
@@ -82,7 +81,10 @@ public class RepeatTest {
     public void testRepeatNegativeTimes() {
         // Negative times should result in 0 executions
         final AtomicInteger counter = new AtomicInteger(0);
-        Repeat.of(-1, counter::incrementAndGet);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> Repeat.of(-1, counter::incrementAndGet)
+        );
         assertEquals(0, counter.get());
     }
 

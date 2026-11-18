@@ -1,5 +1,6 @@
 package gp.impl.initializer;
 
+import com.google.common.reflect.TypeToken;
 import gp.core.initializer.IndividualInitialiser;
 import gp.core.primitive_set.PrimitiveSet;
 import gp.impl.individual.SingleTreeIndividual;
@@ -28,7 +29,7 @@ public enum Initialisers {;
             int populationSize,
             int maxTries,
             int maxDepth,
-            Class<R> returnType
+            TypeToken<R> returnType
     ) {
         final var grow = NodeInitialiser.grow(
                 random, primitiveSet,
@@ -56,7 +57,7 @@ public enum Initialisers {;
             int populationSize,
             int maxTries,
             int maxDepth,
-            Class<R> returnType
+            TypeToken<R> returnType
     ) {
         final var full = NodeInitialiser.full(
                 random, primitiveSet,
@@ -84,7 +85,7 @@ public enum Initialisers {;
             PrimitiveSet<T> primitiveSet,
             int populationSize,
             int maxTries,
-            Class<R> returnType
+            TypeToken<R> returnType
     ) {
         return new RampedHalfAndHalf<>(
             maxDepth, random, primitiveSet,

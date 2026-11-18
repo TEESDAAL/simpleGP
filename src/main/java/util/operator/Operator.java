@@ -2,7 +2,6 @@ package util.operator;
 
 import gp.core.selector.Sampler;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -51,7 +50,7 @@ public interface Operator<I, O> {
             }
 
             @Override
-            public Integer arity() {
+            public int arity() {
                 return self.arity();
             }
         };
@@ -68,7 +67,7 @@ public interface Operator<I, O> {
         for (int i = 0; i < arity(); i++) {
             input[i] = sampler.sample();
         }
-        return produce(input);
+        return produce(List.of(input));
     }
 
     /**
@@ -89,7 +88,7 @@ public interface Operator<I, O> {
         for (int i = 0; i < arity(); i++) {
             input[i] = mapper.apply(sampler.sample());
         }
-        return produce(input);
+        return produce(List.of(input));
     }
 
     /**
@@ -131,7 +130,7 @@ public interface Operator<I, O> {
 }
 
 /**
- * A class for handling the conversion of an singleton operator to
+ * A class for handling the conversion of a singleton operator to
  * a singleton cached operator.
  */
 enum CacherCache {;
@@ -176,7 +175,7 @@ enum CacherCache {;
                     }
 
                     @Override
-                    public Integer arity() {
+                    public int arity() {
                         return op.arity();
                     }
                 }

@@ -1,15 +1,15 @@
 package gp.impl.initializer;
 
+import com.google.common.reflect.TypeToken;
 import gp.core.initializer.IndividualCreationException;
-import gp.core.primitive_set.PrimitiveSet;
 import gp.core.initializer.TreeConstructor;
-import gp.impl.individual.typed_tree.ImmutableNode;
+import gp.core.primitive_set.PrimitiveSet;
+import gp.impl.individual.tree.Node;
 import util.Preconditions;
+import util.Repeat;
 import util.random.RandomSource;
 
 import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
 import java.util.function.IntPredicate;
 
 /**
@@ -33,7 +33,7 @@ public record NodeInitialiser<T, R>(
         int populationSize,
         int maxTries,
         int maxDepth,
-        Class<R> returnType
+        TypeToken<R> returnType
 ) implements TreeConstructor<T, R> {
 
     /**
@@ -44,24 +44,25 @@ public record NodeInitialiser<T, R>(
      *                                  or if any parameter is null
      */
     public NodeInitialiser {
-       Map.of(
-                "RandomSource", random,
-                "PrimitiveSet", primitiveSet,
-                "Termination Function", shouldTerminate,
-                "Return Type", returnType
-        ).forEach((name, obj) ->  Objects.requireNonNull(
-                name,
-               obj + " cannot be null"
-       ));
+        Preconditions.ensureAllNonNull(
+                Map.of(
+                        "RandomSource", random,
+                        "PrimitiveSet", primitiveSet,
+                        "Termination Function", shouldTerminate,
+                        "Return Type", returnType
+                )
+        );
 
-        Preconditions.assertTrue(
+        Preconditions.ensureTrue(
                 maxDepth >= 0, "Max depth must be non-negative"
         );
-        Preconditions.assertTrue(
+
+        Preconditions.ensureTrue(
                 populationSize >= 0,
                 "Population size must be non-negative"
         );
-        Preconditions.assertTrue(
+
+        Preconditions.ensureTrue(
                 maxTries > 0, "Max tries must be positive"
         );
     }
@@ -86,11 +87,11 @@ public record NodeInitialiser<T, R>(
             int populationSize,
             int maxTries,
             int maxDepth,
-            Class<R> returnType
+            TypeToken<R> returnType
     ) {
         return new NodeInitialiser<>(
                 random, primitiveSet,
-                depth -> depth >= maxDepth,
+                depth -> depth >= maxDepth - 1,
                 populationSize, maxTries, maxDepth,
                 returnType
         );
@@ -107,7 +108,7 @@ public record NodeInitialiser<T, R>(
      * @param maxTries       Maximum creation attempts
      * @param maxDepth       Maximum tree depth
      * @param returnType     The return type class
-     * @return A new initializer using the grow method
+     * @return A new initializer using the Grow method
      */
     public static <T, R> NodeInitialiser<T, R> grow(
             RandomSource random,
@@ -115,15 +116,15 @@ public record NodeInitialiser<T, R>(
             int populationSize,
             int maxTries,
             int maxDepth,
-            Class<R> returnType
+            TypeToken<R> returnType
     ) {
-        final double probabilityOfSamplingTerminal = primitiveSet.numTerminals()
-                / ((double) primitiveSet.numTerminals() + primitiveSet.numNonTerminals());
+        final double probabilityOfSamplingTerminal
+                = primitiveSet.numTerminals() / (double) primitiveSet.size();
         return new NodeInitialiser<>(
                 random, primitiveSet,
                 depth -> depth >= maxDepth
-                        || random.nextDouble()
-                        < probabilityOfSamplingTerminal,
+                         || random.nextDouble()
+                            < probabilityOfSamplingTerminal,
                 populationSize, maxTries, maxDepth,
                 returnType
         );
@@ -139,25 +140,26 @@ public record NodeInitialiser<T, R>(
      *
      * @return The created individual
      * @throws IndividualCreationException if creation fails after
-     *                                     maxTries attempts
+     * {@link this#maxTries} attempts
      */
     @Override
-    public ImmutableNode<T, R, ?, ?> createIndividual()
+    public Node<T, R, ?> createIndividual()
             throws IndividualCreationException {
-        for (int i = 0; i < maxTries; i++) {
-            final Optional<ImmutableNode<T, R, ?, ?>> possibleTree
-                    = this.recursivelyConstructIndividual(0, returnType);
-            if (possibleTree.isPresent()) {
-                return possibleTree.get();
-            }
-        }
-        throw new IndividualCreationException(
-                "Failed to create an individual after " + maxTries + " attempts."
-                        + "\n Check that this is possible with the given"
-                        + " terminals & non-terminals"
-                        + "\n NON-TERMINALS: " + primitiveSet.nonTerminals()
-                        + "\n TERMINALS: " + primitiveSet.terminals()
-        );
+        return Repeat.untilSuccess(
+                maxTries,
+                _ -> this.recursivelyConstructIndividual(
+                        0,
+                        returnType
+                )
+        ).orElseThrow(() -> new IndividualCreationException(
+                "Failed to create an individual after "
+                + maxTries
+                + " attempts."
+                + "\n Check that this is possible with the given"
+                + " terminals & non-terminals"
+                + "\n NON-TERMINALS: " + primitiveSet.nonTerminals()
+                + "\n TERMINALS: " + primitiveSet.terminals()
+        ));
     }
 
     @Override
@@ -165,4 +167,3 @@ public record NodeInitialiser<T, R>(
         return true;
     }
 }
-

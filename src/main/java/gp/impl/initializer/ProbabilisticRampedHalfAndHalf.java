@@ -30,7 +30,7 @@ public record ProbabilisticRampedHalfAndHalf<T, Out>(
     @Override
     public SingleTreeIndividual<T, Out> createIndividual() {
         final int depth = random.nextInt(2, maxDepth + 1);
-        return RandomSampler.sampleOrThrow(List.of(full, grow), random)
+        return RandomSampler.sampleOrThrow(random, List.of(full, grow))
                 .apply(depth)
                 .createIndividual();
     }

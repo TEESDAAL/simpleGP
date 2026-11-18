@@ -123,13 +123,15 @@ public interface Parallelizeable {
      */
     default <T, U, R extends RandomSource> Stream<U> parallelize(
             Stream<T> stream,
-            Supplier<R> randomSource,
-            BiFunction<R, ? super T, ? extends U> mapper
+            Supplier<? extends R> randomSource,
+            BiFunction<? super R, ? super T, ? extends U> mapper
     ) {
-        final Stream<Pair<R, T>> randomStream = StreamZipper.zip(
+        final Stream<ElementWithRandom<T, R>> randomStream = StreamZipper.zipToSmallest(
                 Stream.generate(randomSource),
-                stream.sequential()
+                stream.sequential(),
+                ElementWithRandom::new
         );
+
         if (shouldParallelize()) {
             assert batchSize() > 0 : "Batch size must be greater than 0";
 
@@ -142,8 +144,14 @@ public interface Parallelizeable {
         }
 
         return randomStream.map(p -> p.reduce(mapper));
-
     }
 }
 
-
+record ElementWithRandom<E, R extends RandomSource>(
+        R random,
+        E element
+) {
+    <T> T reduce(BiFunction<? super R, ? super E, T> reducer) {
+        return reducer.apply(random, element);
+    }
+}

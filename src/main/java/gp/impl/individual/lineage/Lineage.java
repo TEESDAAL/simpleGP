@@ -1,8 +1,8 @@
 package gp.impl.individual.lineage;
 
 
-import gp.core.individual.Individual;
 import gp.core.initializer.Initialiser;
+import gp.impl.genetic_operator.Lineaged;
 import util.operator.Operator;
 import util.sequence.Sequence;
 
@@ -13,7 +13,7 @@ public sealed interface Lineage permits Tracked, Untracked {
     /**
      * The untracked lineage singleton.
      */
-    Untracked untracked = Untracked.instance;
+    Untracked UNTRACKED = Untracked.SINGLETON;
 
     static <
             Init extends Initialiser<?>
@@ -23,11 +23,12 @@ public sealed interface Lineage permits Tracked, Untracked {
 
     static <
             I,
-            P extends Individual<?,?>,
+            P extends Lineaged,
             Op extends Operator<P, Sequence<I>>
     > Descendant<I, P, Op> descendant(Op operator, List<P> parents) {
         return new DescendantImpl<>(operator, parents);
     }
+
     Optional<Progenitor<?>> asProgenitor();
     Optional<Descendant<?, ?, ?>> asDescendant();
 

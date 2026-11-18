@@ -10,10 +10,9 @@ public abstract class UnaryGeneticOperator<
         P extends Individual<?,?>,
         PIntermediate,
         Intermediate,
-        I extends Individual<T,R>,
+        I extends Individual<T, R>,
         Self extends UnaryGeneticOperator<T, R, P, PIntermediate, Intermediate, I, Self>
 > extends GeneticOperator<
-        T, R,
         P,
         PIntermediate,
         Intermediate, I,
@@ -25,12 +24,12 @@ public abstract class UnaryGeneticOperator<
      * @param parents The parents that produced the given individual.
      * @return The sequence of produced individuals.
      */
-    final protected Sequence<Intermediate> produceUntracked(List<PIntermediate> parents) {
+    protected final Sequence<Intermediate> produceUntracked(List<PIntermediate> parents) {
         assert parents.size() == 1;
         return produceUntracked(parents.getFirst());
     }
 
-    abstract protected Sequence<Intermediate> produceUntracked(PIntermediate parent);
+    protected abstract Sequence<Intermediate> produceUntracked(PIntermediate parent);
 
     @Override
     public final int arity() {

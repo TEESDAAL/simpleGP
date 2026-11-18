@@ -10,6 +10,7 @@ import gp.impl.selector.Elitism;
 import util.Preconditions;
 import util.operator.Operator;
 import gp.core.selector.Sampler;
+import util.sequence.Sequence;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,7 +33,7 @@ import java.util.List;
 public record NaiveBreeder<
         T, R, I extends Individual<T, R>, F extends Fitness<F>
 >(
-        Sampler<Operator<I, List<I>>> operatorDistribution,
+        Sampler<Operator<I, Sequence<I>>> operatorDistribution,
         int newPopulationSize,
         SimpleSelectionMechanism<AssessedIndividual<T, R, I, F>> selectionMechanism,
         Elitism<T, R, I, F> elitism
@@ -45,11 +46,11 @@ public record NaiveBreeder<
      *                                  or if elitesToPreserve exceeds newPopulationSize.
      */
     public NaiveBreeder {
-        Preconditions.assertTrue(
+        Preconditions.ensureTrue(
                 newPopulationSize >= 0,
                 "Desired size must be positive, got: " + newPopulationSize
         );
-        Preconditions.assertTrue(
+        Preconditions.ensureTrue(
                 selectionMechanism != null,
                 "Selection mechanism cannot be null"
         );
@@ -68,11 +69,12 @@ public record NaiveBreeder<
         addElites(nextGeneration, population);
 
         while (nextGeneration.size() < this.newPopulationSize) {
-            final Operator<I, List<I>> operator = this.operatorDistribution.sample();
-            nextGeneration.addAll(operator.sampleFrom(
+            final Operator<I, Sequence<I>> operator = this.operatorDistribution.sample();
+
+            operator.sampleFrom(
                     sampler,
                     AssessedIndividual::individual
-            ));
+            ).forEach(nextGeneration::add);
         }
 
         if (nextGeneration.size() > this.newPopulationSize) {

@@ -24,11 +24,12 @@ public record WeightedRandomSampler<T>(
      */
     public WeightedRandomSampler {
         assert distribution.stream()
-                .mapToDouble(ProbabilisticElement::probability)
-                .sum() == 1.0
-                : "Probability does not sum to one, instead: " + distribution.stream()
-                .mapToDouble(ProbabilisticElement::probability)
-                .sum();
+                       .mapToDouble(ProbabilisticElement::probability)
+                       .sum() == 1.0
+                : "Probability does not sum to one, instead: "
+                  + distribution.stream()
+                          .mapToDouble(ProbabilisticElement::probability)
+                          .sum();
 
         distribution = List.copyOf(distribution);
     }
@@ -45,7 +46,10 @@ public record WeightedRandomSampler<T>(
             final List<ProbabilisticElement<T>> distribution,
             final int seed
     ) {
-        return new WeightedRandomSampler<>(RandomSource.of(seed), distribution);
+        return new WeightedRandomSampler<>(
+                RandomSource.of(seed),
+                distribution
+        );
     }
 
 
@@ -69,7 +73,8 @@ public record WeightedRandomSampler<T>(
      *
      * @param <T>            The element type
      * @param defaultElement The default fall-back element of the operatorDistribution
-     * @param remaining      The probability operatorDistribution of the remaining elements.
+     * @param remaining      The probability operatorDistribution
+     *                       of the remaining elements.
      * @param random         The source of randomness
      * @return A new sampler
      */
@@ -83,7 +88,10 @@ public record WeightedRandomSampler<T>(
                 defaultElement
         );
         ArrayUtils.forEach(remaining, distribution::addElement);
-        return new WeightedRandomSampler<>(random, distribution.toList());
+        return new WeightedRandomSampler<>(
+                random,
+                distribution.toList()
+        );
     }
 
 
@@ -102,8 +110,9 @@ public record WeightedRandomSampler<T>(
                 return probabilisticElement.element();
             }
         }
-        // For this to happen either the sum has to != 1 or operatorDistribution is empty
-        throw new IllegalStateException("Failed to sample probability operatorDistribution");
+        // For this to happen either the sum has to != 1
+        // or operatorDistribution is empty
+        throw new IllegalStateException(
+                "Failed to sample probability operatorDistribution");
     }
 }
-

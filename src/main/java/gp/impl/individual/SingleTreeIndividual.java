@@ -2,7 +2,7 @@ package gp.impl.individual;
 
 import gp.core.individual.Individual;
 import gp.impl.individual.lineage.Lineage;
-import gp.impl.individual.typed_tree.Node;
+import gp.impl.individual.tree.Node;
 import util.operator.Operator;
 import util.sequence.Sequence;
 
@@ -15,14 +15,14 @@ import java.util.Objects;
  * A record representing an individual as a single tree structure.
  */
 final class SingleTreeIndividualImpl<T, Out> implements SingleTreeIndividual<T, Out> {
-    private final ImmutableNode<T, Out, ?, ?> tree;
+    private final Node<T, Out, ?> tree;
     private final Lineage lineage;
 
     /**
      * @param tree  The immutable tree representing this individual
      */
     SingleTreeIndividualImpl(
-            ImmutableNode<T, Out, ?, ?> tree,
+            Node<T, Out, ?> tree,
             Lineage lineage
     ) {
         this.tree = tree;
@@ -30,7 +30,7 @@ final class SingleTreeIndividualImpl<T, Out> implements SingleTreeIndividual<T, 
     }
 
     <P extends Individual<?, ?>> SingleTreeIndividualImpl(
-            ImmutableNode<T, Out, ?, ?> tree,
+            Node<T, Out, ?> tree,
             List<P> parents,
             Operator<P, Sequence<SingleTreeIndividual<T, Out>>> operator
     ) {
@@ -53,7 +53,7 @@ final class SingleTreeIndividualImpl<T, Out> implements SingleTreeIndividual<T, 
     }
 
     @Override
-    public ImmutableNode<T, Out, ?, ?> tree() {
+    public Node<T, Out, ?> tree() {
         return tree;
     }
 
@@ -63,11 +63,13 @@ final class SingleTreeIndividualImpl<T, Out> implements SingleTreeIndividual<T, 
 
     @Override
     public boolean equals(Object obj) {
-        if (obj == this) return true;
-        if (obj == null || obj.getClass() != this.getClass()) return false;
+        if (obj == this) { return true; }
+        if (obj == null || obj.getClass() != this.getClass()) {
+            return false;
+        }
         final var that = (SingleTreeIndividualImpl<?, ?>) obj;
-        return Objects.equals(this.tree, that.tree) &&
-                Objects.equals(this.lineage, that.lineage);
+        return Objects.equals(this.tree, that.tree)
+               && Objects.equals(this.lineage, that.lineage);
     }
 
     @Override
@@ -93,14 +95,14 @@ public interface SingleTreeIndividual<T, Out> extends Individual<T, Out> {
      * @return A new single tree individual
      */
     static <Out, T> SingleTreeIndividual<T, Out> of(
-            ImmutableNode<T, Out, ?, ?> individual,
+            Node<T, Out, ?> individual,
             Lineage lineage
     ) {
         return new SingleTreeIndividualImpl<>(individual, lineage);
     }
 
     static <T, Out, P extends Individual<?,?>> SingleTreeIndividual<T, Out> of(
-            ImmutableNode<T, Out, ?, ?> individual,
+            Node<T, Out, ?> individual,
             List<P> parents,
             Operator<P, Sequence<SingleTreeIndividual<T, Out>>> operator
     ) {
@@ -116,7 +118,7 @@ public interface SingleTreeIndividual<T, Out> extends Individual<T, Out> {
      *
      * @return The inner node.
      */
-    ImmutableNode<T, Out, ?, ?> tree();
+    Node<T, Out, ?> tree();
 
     @Override
     default Out evaluate(final T terminals) {
@@ -137,8 +139,8 @@ public interface SingleTreeIndividual<T, Out> extends Individual<T, Out> {
             Sequence<SingleTreeIndividual<T, Out>>
     > operator(
             Operator<
-                    Node<T, Out, ?, ?, ?>,
-                    Sequence<ImmutableNode<T, Out, ?, ?>>
+                    Node<T, Out, ?>,
+                    Sequence<Node<T, Out, ?>>
             > nodeOperator
     ) {
         return new Operator<>() {
@@ -146,7 +148,7 @@ public interface SingleTreeIndividual<T, Out> extends Individual<T, Out> {
             public Sequence<SingleTreeIndividual<T, Out>> produce(
                     final List<SingleTreeIndividual<T, Out>> parents
             ) {
-                final List<Node<T, Out, ?, ?, ?>> trees = new ArrayList<>(
+                final List<Node<T, Out, ?>> trees = new ArrayList<>(
                         parents.size()
                 );
 

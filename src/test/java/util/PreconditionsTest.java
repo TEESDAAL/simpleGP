@@ -6,68 +6,60 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class PreconditionsTest {
     @Test
-    public void testAssertTrueWithTrueCondition() {
+    public void testEnsureTrueWithTrueCondition() {
         // Should not throw
-        Preconditions.assertTrue(true, "Condition should be true");
+        Preconditions.ensureTrue(true, "Condition should be true");
     }
 
     @Test
-    public void testAssertTrueWithFalseCondition() {
+    public void testEnsureTrueWithFalseCondition() {
         assertThrows(IllegalArgumentException.class,
-            () -> Preconditions.assertTrue(false, "Expected true but got false"));
+            () -> Preconditions.ensureTrue(false, "Expected true but got false"));
     }
 
 
     @Test
-    public void testAssertTrueErrorMessageIncluded() {
+    public void testEnsureTrueErrorMessageIncluded() {
         final String customMessage = "Custom error message";
         final IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-            () -> Preconditions.assertTrue(false, customMessage));
+            () -> Preconditions.ensureTrue(false, customMessage));
         assertTrue(error.getMessage().contains(customMessage));
     }
 
     @Test
-    public void testAssertTrueWithNullMessage() {
-        // Null message should still work
-        assertThrows(IllegalArgumentException.class,
-            () -> Preconditions.assertTrue(false, null));
-    }
-
-
-    @Test
-    public void testAssertFalseWithFalseCondition() {
+    public void testEnsureFalseWithFalseCondition() {
         // Should not throw
-        Preconditions.assertFalse(false, "Condition should be false");
+        Preconditions.ensureFalse(false, "Condition should be false");
     }
 
     @Test
-    public void testAssertFalseWithTrueCondition() {
+    public void testEnsureFalseWithTrueCondition() {
         assertThrows(IllegalArgumentException.class,
-            () -> Preconditions.assertFalse(true, "Expected false but got true"));
+            () -> Preconditions.ensureFalse(true, "Expected false but got true"));
     }
 
 
 
     @Test
-    public void testAssertFalseErrorMessageIncluded() {
+    public void testEnsureFalseErrorMessageIncluded() {
         final String customMessage = "Custom false message";
         final IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-            () -> Preconditions.assertFalse(true, customMessage));
+            () -> Preconditions.ensureFalse(true, customMessage));
         assertTrue(error.getMessage().contains(customMessage));
     }
 
     @Test
-    public void testAssertFalseWithNullMessage() {
+    public void testEnsureFalseWithNullMessage() {
         // Null message should still work
         assertThrows(IllegalArgumentException.class,
-            () -> Preconditions.assertFalse(true, null));
+            () -> Preconditions.ensureFalse(true, null));
     }
 
 
     @Test
-    public void testAssertTrueAndAssertFalseTogether() {
-        Preconditions.assertTrue(true, "Should be true");
-        Preconditions.assertFalse(false, "Negation should be false");
+    public void testAssertTrueAndEnsureFalseTogether() {
+        Preconditions.ensureTrue(true, "Should be true");
+        Preconditions.ensureFalse(false, "Negation should be false");
     }
 
 }

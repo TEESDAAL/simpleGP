@@ -1,6 +1,5 @@
 package gp.impl.statistic;
 
-import util.Pair;
 
 import java.util.Collection;
 import java.util.List;
@@ -8,40 +7,40 @@ import java.util.List;
 /**
  * Common evaluation functions for paired values.
  */
-public enum EvaluationFunctions implements CollectToDouble<Pair<Double, Double>> {
+public enum EvaluationFunctions implements CollectToDouble<DoubleData> {
     /**
      * Sum absolute error.
      */
-    SAE {
+    SUM_ABSOLUTE_ERROR {
         @Override
-        public double applyAsDouble(Collection<Pair<Double, Double>> pairs) {
-            return sumAbsoluteError(pairs);
+        public double applyAsDouble(Collection<DoubleData> data) {
+            return sumAbsoluteError(data);
         }
     },
     /**
      * Mean absolute error.
      */
-    MAE {
+    MEAN_ABSOLUTE_ERROR {
         @Override
-        public double applyAsDouble(Collection<Pair<Double, Double>> pairs) {
+        public double applyAsDouble(Collection<DoubleData> pairs) {
             return meanAbsoluteError(pairs);
         }
     },
     /**
      * Mean squared error.
      */
-    MSE {
+    MEAN_SQUARED_ERROR {
         @Override
-        public double applyAsDouble(Collection<Pair<Double, Double>> pairs) {
+        public double applyAsDouble(Collection<DoubleData> pairs) {
             return meanSquaredError(pairs);
         }
     },
     /**
      * Root mean squared error.
      */
-    RMSE {
+    ROOT_MEAN_SQUARED_ERROR {
         @Override
-        public double applyAsDouble(Collection<Pair<Double, Double>> value) {
+        public double applyAsDouble(Collection<DoubleData> value) {
             return rootMeanSquaredError(value);
         }
     };
@@ -52,9 +51,9 @@ public enum EvaluationFunctions implements CollectToDouble<Pair<Double, Double>>
      * @param pairs The list of input points (x, y)
      * @return mean((x-y)^2)
      */
-    public static double sumAbsoluteError(Collection<Pair<Double, Double>> pairs) {
+    public static double sumAbsoluteError(Collection<DoubleData> pairs) {
         double absoluteError = 0;
-        for (final Pair<Double, Double> pair : pairs) {
+        for (final DoubleData pair : pairs) {
             absoluteError += pair.reduce((a, b) -> Math.abs(a - b));
         }
         return absoluteError;
@@ -66,7 +65,7 @@ public enum EvaluationFunctions implements CollectToDouble<Pair<Double, Double>>
      * @param pairs The list of input points (x, y)
      * @return mean((x-y)^2)
      */
-    public static double meanSquaredError(Collection<Pair<Double, Double>> pairs) {
+    public static double meanSquaredError(Collection<DoubleData> pairs) {
         return sumAbsoluteError(pairs) / pairs.size();
     }
 
@@ -78,7 +77,7 @@ public enum EvaluationFunctions implements CollectToDouble<Pair<Double, Double>>
      * @return sqrt(mean((x-y)^2))
      */
     public static double rootMeanSquaredError(
-            Collection<Pair<Double, Double>> pairs
+            Collection<DoubleData> pairs
     ) {
         return Math.sqrt(meanSquaredError(pairs));
     }
@@ -90,7 +89,7 @@ public enum EvaluationFunctions implements CollectToDouble<Pair<Double, Double>>
      * @return mean(|x-y|)
      */
     public static double meanAbsoluteError(
-            Collection<Pair<Double, Double>> pairs
+            Collection<DoubleData> pairs
     ) {
         return sumAbsoluteError(pairs) / pairs.size();
     }
@@ -102,10 +101,10 @@ public enum EvaluationFunctions implements CollectToDouble<Pair<Double, Double>>
      * @return sum(|x-y|)
      */
     public static double totalAbsoluteError(
-            List<Pair<Double, Double>> pairs
+            List<DoubleData> pairs
     ) {
         double absoluteError = 0;
-        for (final Pair<Double, Double> pair : pairs) {
+        for (final DoubleData pair : pairs) {
             absoluteError += pair.reduce((a, b) -> Math.abs(a - b));
         }
         return absoluteError;

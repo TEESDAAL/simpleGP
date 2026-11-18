@@ -19,7 +19,6 @@ In traditional Object-Oriented approaches, this extensibility is typically achie
 ### Safety & Predictability
 Programs should never continue if they enter into an invalid state. This differs 
 
-
 This manifests as a _Fail Fast_ philosophy by default, this means that ends up in an invalid state should be terminated. 
 This is quite different to the standard approach in other GP libraries so it requires some justification.
 The standard approach runs should _never_ fail. This a _Defensive_ design strategy. While this might sound very tempting, the idea of losing a run, especially a long one, can be quite upsetting.
@@ -33,4 +32,16 @@ Overall errors naturally come up in, especially in stochastic systems, so it is 
  - Throw, while this result
  - Optional, this passes the error onto the user, theoretically safe but if the correct behaviour is to throw we lose the error message and context that created that error message.
  - Result, similar to optional, but can encode some of the error information
- - Or with a "outcome matcher".
+
+### Style Recommendations
+- Code names should be consistent
+- In general it should be obvious from the function signature that a method should throw, this can manifest in a few ways:
+  - A method can return an `Optional` or a `Result` type
+  - A method can be named in such a way that it is obvious it can throw `xxxOrThrow`
+  - A method can declare that it will throw `throws ...`
+    - I consider this mostly an anti-pattern as to resolve this people will have to perform try-catches, which are syntactically cumbersome and can break normal control-flow.
+  - This being said not all failure cases need to be explicit, most preconditions may do not require this pattern, i.e. non-null. Only if the error case is surprising or having tools to handle it well would improve code usability is this important.
+- Static constants should be in SHOUTING_SNAKE_CASE.
+- In general API's should be kept as simple and minimal as possible.
+  - This often results in restricting user power/options, this often a good thing.
+  - When possible things should be final/static/private/immutable, unless there are good reasons why they shouldn't be

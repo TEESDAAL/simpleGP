@@ -1,31 +1,32 @@
 package gp.impl.genetic_operator;
 
-import gp.core.individual.Individual;
 import util.sequence.Sequence;
 
 import java.util.List;
 
 public abstract class BinaryGeneticOperator<
-        T, R,
-        P extends Individual<?,?>,
+        P extends Lineaged,
         PIntermediate,
         Intermediate,
-        I extends Individual<T,R>,
-        Self extends BinaryGeneticOperator<T, R, P, PIntermediate, Intermediate, I, Self>
+        I extends Lineaged,
+        Self extends BinaryGeneticOperator<P, PIntermediate, Intermediate, I, Self>
 > extends GeneticOperator<
-        T, R,
         P,
         PIntermediate,
         Intermediate, I,
         Self
 > {
+    public final Sequence<I> produce(P parent1, P parent2) {
+        return produce(List.of(parent1, parent2));
+    }
+
     /**
      * The production method the implementor will call.
      * The future implementations of this method do not have to handle tracking lineage.
      * @param parents The parents that produced the given individual.
      * @return The sequence of produced individuals.
      */
-    final protected Sequence<Intermediate> produceUntracked(List<PIntermediate> parents) {
+    protected final Sequence<Intermediate> produceUntracked(List<PIntermediate> parents) {
         assert parents.size() == 2;
         return produceUntracked(
                 parents.getFirst(),
@@ -33,7 +34,7 @@ public abstract class BinaryGeneticOperator<
         );
     }
 
-    abstract protected Sequence<Intermediate> produceUntracked(
+    protected abstract Sequence<Intermediate> produceUntracked(
             PIntermediate first,
             PIntermediate second
     );

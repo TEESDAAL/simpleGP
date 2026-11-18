@@ -58,7 +58,7 @@ public record ProbabilisticElement<E>(double probability, E element) {
             final List<ProbabilisticElement<E>> others
     ) {
         final double sum = others.stream().mapToDouble(e -> e.probability).sum();
-        Preconditions.assertTrue(
+        Preconditions.ensureTrue(
                 sum <= 1.0,
                 "Probabilities sum to " + sum + ", they should be <= 1.0"
         );

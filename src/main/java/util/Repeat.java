@@ -15,7 +15,11 @@ public interface Repeat {
      * @param runnable The runnable to execute
      */
     static void of(int numTimes, Runnable runnable) {
-        Preconditions.assertTrue(numTimes > 0, "numTimes must be positive, is "+numTimes);
+        Preconditions.ensureTrue(
+                numTimes >= 0,
+                "numTimes must non-negative, is "
+                + numTimes
+        );
         for (int i = 0; i < numTimes; i++) {
             runnable.run();
         }
@@ -28,14 +32,25 @@ public interface Repeat {
      * @param runnable The runnable to execute
      */
     static void of(int numTimes, IntConsumer runnable) {
-        Preconditions.assertTrue(numTimes > 0, "numTimes must be positive, is "+numTimes);
+        Preconditions.ensureTrue(
+                numTimes > 0,
+                "numTimes must be positive, is "
+                + numTimes
+        );
         for (int i = 0; i < numTimes; i++) {
             runnable.accept(i);
         }
     }
 
-    static <T> Optional<T> untilSuccess(int numTimes, IntFunction<Optional<T>> supplier) {
-        Preconditions.assertTrue(numTimes > 0, "numTimes must be positive, is "+numTimes);
+    static <T> Optional<T> untilSuccess(
+            int numTimes,
+            IntFunction<Optional<T>> supplier
+    ) {
+        Preconditions.ensureTrue(
+                numTimes > 0,
+                "numTimes must be positive, is "
+                + numTimes
+        );
         for (int i = 0; i < numTimes; i++) {
             final var opt = supplier.apply(i);
             if (opt.isPresent()) {

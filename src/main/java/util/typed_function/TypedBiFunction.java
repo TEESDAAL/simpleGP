@@ -1,12 +1,12 @@
 package util.typed_function;
 
-import gp.impl.individual.typed_tree.NodeCreator;
-import gp.impl.individual.typed_tree.NodeFunction;
+import com.google.common.reflect.TypeToken;
+import gp.impl.individual.tree.NodeCreator;
+import gp.impl.individual.tree.non_terminals.BinaryNode;
 import util.OptionUtils;
-import util.Pair;
 import util.Preconditions;
+import util.sequence.impls.Duo;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -17,9 +17,9 @@ public interface TypedBiFunction<A, B, R> extends NodeFunction<
 >, BiFunction<A, B, R> {
     static <A, B, R> TypedBiFunction<A, B, R> of(
             BiFunction<A, B, R> f,
-            Class<A> leftType,
-            Class<B> rightType,
-            Class<R> returnType
+            TypeToken<A> leftType,
+            TypeToken<B> rightType,
+            TypeToken<R> returnType
     ) {
         return new TypedBiFunctionImpl<>(f, leftType, rightType, returnType);
     }
@@ -29,17 +29,19 @@ public interface TypedBiFunction<A, B, R> extends NodeFunction<
         return 2;
     }
 
-    Class<A> leftType();
+    TypeToken<A> leftType();
 
-    Class<B> rightType();
+    TypeToken<B> rightType();
+
+    TypeToken<R> returnType();
 
     @Override
-    default <Terminals> Optional<ImmutableNode<Terminals, R, ?, ?>> toNode(
+    default <Terminals> Optional<BinaryNode<Terminals, A, B, R>> toNode(
             String name, NodeCreator<Terminals> childSupplier
     ) {
         return OptionUtils.and(
-                childSupplier.get(leftType()),
-                () -> childSupplier.get(rightType()),
+                childSupplier.createNode(leftType()),
+                () -> childSupplier.createNode(rightType()),
                 (l, r) -> BinaryNode.of(
                         name,
                         this,
@@ -50,15 +52,22 @@ public interface TypedBiFunction<A, B, R> extends NodeFunction<
     }
 
     @Override
-    default List<Class<?>> inputTypes() {
-        return List.of(leftType(), rightType());
+    default Duo<TypeToken<?>> inputTypes() {
+        return Duo.of(leftType(), rightType());
+    }
+
+    record Pair<A, B>(A a, B b) {
+        <T> T reduce(BiFunction<A, B, T> combiner) {
+            return combiner.apply(a, b);
+        }
     }
 
     @Override
     default TypedBiFunction<A, B, R> cached() {
         final Map<Pair<A, B>, R> cache = new ConcurrentHashMap<>();
         return new TypedBiFunctionImpl<>(
-                (a, b) -> cache.computeIfAbsent(Pair.of(a, b), p -> p.reduce(this)),
+                (a, b) -> cache.computeIfAbsent(new Pair<>(a, b),
+                p -> p.reduce(this)),
                 leftType(),
                 rightType(),
                 returnType()
@@ -68,12 +77,12 @@ public interface TypedBiFunction<A, B, R> extends NodeFunction<
 
 record TypedBiFunctionImpl<A, B, R>(
         BiFunction<A, B, R> triFunction,
-        Class<A> leftType,
-        Class<B> rightType,
-        Class<R> returnType
+        TypeToken<A> leftType,
+        TypeToken<B> rightType,
+        TypeToken<R> returnType
 ) implements TypedBiFunction<A, B, R> {
     TypedBiFunctionImpl {
-        Preconditions.allNonNull(Map.of(
+        Preconditions.ensureAllNonNull(Map.of(
                 "triFunction", triFunction,
                 "leftType", leftType,
                 "rightType", rightType,

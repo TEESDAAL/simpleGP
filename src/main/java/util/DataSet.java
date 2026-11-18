@@ -6,6 +6,7 @@ import util.stream_util.StreamZipper;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
 import java.util.function.BiFunction;
 import java.util.stream.Collectors;
@@ -18,21 +19,31 @@ import java.util.stream.Stream;
  * @param <X> the x value type
  * @param <Y> the y value type
  */
-public interface DataSet<X, Y> {
-    static <X, Y> DataSet<X, Y> of(List<Pair<X, Y>> data) {
+public interface DataSet<X, Y> extends Iterable<DataPoint<X, Y>> {
+
+    static <X, Y> DataSet<X, Y> of(List<DataPoint<X, Y>> data) {
         return new DataSetImpl<>(data);
     }
 
     static <X, Y> DataSet<X, Y> of(List<X> input, List<Y> labels) {
-        return DataSet.of(StreamZipper.zip(
-                input.stream(), labels.stream()
+        return DataSet.of(StreamZipper.zipOrThrow(
+                input.stream(),
+                labels.stream(),
+                DataPoint::of
         ).toList());
     }
 
     /**
-     * @return the full dataset.
+     * @return the full dataset as a list.
      */
-    List<Pair<X, Y>> data();
+    List<DataPoint<X, Y>> data();
+
+    /**
+     * @return the full dataset as a stream.
+     */
+    default Stream<DataPoint<X, Y>> stream() {
+        return this.data().stream();
+    }
 
     /**
      * @return the number of entries in the dataset.
@@ -47,7 +58,7 @@ public interface DataSet<X, Y> {
      * @return a stream of x values
      */
     default Stream<X> xs() {
-        return this.data().stream().map(Pair::first);
+        return this.stream().map(DataPoint::x);
     }
 
     /**
@@ -56,7 +67,11 @@ public interface DataSet<X, Y> {
      * @return a stream of y values
      */
     default Stream<Y> ys() {
-        return this.data().stream().map(Pair::second);
+        return this.stream().map(DataPoint::y);
+    }
+
+    default Iterator<DataPoint<X, Y>> iterator() {
+        return this.stream().iterator();
     }
 
     /**
@@ -68,17 +83,17 @@ public interface DataSet<X, Y> {
      */
     default <R> Stream<R> zip(BiFunction<X, Y, R> zipper) {
         return this.data().stream().map(datum -> zipper.apply(
-                datum.first(),
-                datum.second()
+                datum.x(),
+                datum.y()
         ));
     }
 
     /**
-     * Randomly split a dataset accourding the the given split percentages.
+     * Randomly split a dataset according the given split percentages.
      * Note the last value is inferred so, randomSplit(rand, 0.1, 0.8), will give you
      * splits of [0.1, 0.8, 0.1].
      * Warning: This means you should never provide the final double value:
-     * As randomSplit(rand, 0.1, 0.8, 0.1) will give splits of [0.1,0.8,0.1,0.0]
+     * As randomSplit(rand, 0.1, 0.8, 0.1) will give splits of [0.1, 0.8, 0.1, 0.0]
      *
      * @param random           The source of randomness to do the split.
      * @param splitPercentages The % of the dataset each split should take up.
@@ -87,13 +102,15 @@ public interface DataSet<X, Y> {
     default List<DataSet<X, Y>> randomSplit(
             RandomSource random, double... splitPercentages
     ) {
-        Preconditions.assertTrue(
-                Arrays.stream(splitPercentages).allMatch(p -> 0.0 <= p && p <= 1.0),
+        Preconditions.ensureTrue(
+                Arrays.stream(splitPercentages).allMatch(p -> 0.0 <= p
+                                                              && p
+                                                                 <= 1.0),
                 "Given split percentages "
-                        + Arrays.toString(splitPercentages)
-                        + " contains a probability not in [0, 1]"
+                + Arrays.toString(splitPercentages)
+                + " contains a probability not in [0, 1]"
         );
-        Preconditions.assertTrue(
+        Preconditions.ensureTrue(
                 Arrays.stream(splitPercentages).sum() <= 1.0,
                 "Given split percentages sum to greater than 1"
         );
@@ -105,21 +122,29 @@ public interface DataSet<X, Y> {
         );
     }
 
-    default List<DataSet<X, Y>> randomSplit(RandomSource random, int... splitSizes) {
-        Preconditions.assertTrue(
-                Arrays.stream(splitSizes).allMatch(s -> 0 <= s && s <= this.size()),
+    default List<DataSet<X, Y>> randomSplit(
+            RandomSource random,
+            int... splitSizes
+    ) {
+        Preconditions.ensureTrue(
+                Arrays.stream(splitSizes).allMatch(s -> 0 <= s
+                                                        && s
+                                                           <= this.size()),
                 "Given split sizes "
-                        + Arrays.toString(splitSizes)
-                        + " contains a size not in [0, " + this.size() + "]"
+                + Arrays.toString(splitSizes)
+                + " contains a size not in [0, " + this.size() + "]"
         );
-        Preconditions.assertTrue(
+        Preconditions.ensureTrue(
                 Arrays.stream(splitSizes).sum() <= this.size(),
                 "Given split percentages sum to "
-                        + Arrays.stream(splitSizes).sum()
-                        + " which is more than the data size: "
-                        + this.size()
+                + Arrays.stream(splitSizes).sum()
+                + " which is more than the data size: "
+                + this.size()
         );
-        final List<Integer> indices = IntStream.range(0, this.size()).boxed().collect(
+        final List<Integer> indices = IntStream.range(
+                0,
+                this.size()
+        ).boxed().collect(
                 Collectors.toCollection(ArrayList::new)
         );
         random.shuffleInPlace(indices);
@@ -142,6 +167,6 @@ public interface DataSet<X, Y> {
 }
 
 record DataSetImpl<X, Y>(
-        List<Pair<X, Y>> data
+        List<DataPoint<X, Y>> data
 ) implements DataSet<X, Y> {
 }

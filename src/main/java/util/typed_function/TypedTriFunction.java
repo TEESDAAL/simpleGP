@@ -1,16 +1,14 @@
 package util.typed_function;
 
-import gp.impl.individual.testTree.ImmutableNode;
-import gp.impl.individual.testTree.ImmutableTrinaryNode;
-import gp.impl.individual.typed_tree.NodeCreator;
-import gp.impl.individual.typed_tree.NodeFunction;
-import gp.impl.individual.typed_tree.TrinaryNode;
+import com.google.common.reflect.TypeToken;
+import gp.impl.individual.tree.NodeCreator;
+import gp.impl.individual.tree.non_terminals.TrinaryNode;
 import util.OptionUtils;
 import util.Preconditions;
 import util.TriFunction;
 import util.Triple;
+import util.sequence.impls.Trio;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -21,10 +19,10 @@ public interface TypedTriFunction<A, B, C, R>
 {
     static <A, B, C, R> TypedTriFunction<A, B, C, R> of(
             TriFunction<A, B, C, R> triFunction,
-            Class<A> leftType,
-            Class<B> middleType,
-            Class<C> rightType,
-            Class<R> returnType
+            TypeToken<A> leftType,
+            TypeToken<B> middleType,
+            TypeToken<C> rightType,
+            TypeToken<R> returnType
     ) {
         return new TypedTriFunctionImpl<>(
                 triFunction,
@@ -40,23 +38,23 @@ public interface TypedTriFunction<A, B, C, R>
         return 3;
     }
 
-    Class<A> leftType();
+    TypeToken<A> leftType();
 
-    Class<B> middleType();
+    TypeToken<B> middleType();
 
-    Class<C> rightType();
+    TypeToken<C> rightType();
 
-    Class<R> returnType();
+    TypeToken<R> returnType();
 
     @Override
-    default <Terminals> Optional<ImmutableTrinaryNode<Terminals, A, B, C, R>> toNode(
+    default <Terminals> Optional<TrinaryNode<Terminals, A, B, C, R>> toNode(
             String name,
-            util.typed_function.NodeCreator<Terminals> childSupplier
+            NodeCreator<Terminals> childSupplier
     ) {
         return OptionUtils.and(
-                childSupplier.get(leftType()),
-                () -> childSupplier.get(middleType()),
-                () -> childSupplier.get(rightType()),
+                childSupplier.createNode(leftType()),
+                () -> childSupplier.createNode(middleType()),
+                () -> childSupplier.createNode(rightType()),
                 (l, m, r) -> TrinaryNode.of(
                         name,
                         this,
@@ -68,8 +66,8 @@ public interface TypedTriFunction<A, B, C, R>
     }
 
     @Override
-    default List<Class<?>> inputTypes() {
-        return List.of(leftType(), rightType());
+    default Trio<TypeToken<?>> inputTypes() {
+        return Trio.of(leftType(), middleType(), rightType());
     }
 
     @Override
@@ -91,13 +89,13 @@ public interface TypedTriFunction<A, B, C, R>
 
 record TypedTriFunctionImpl<A, B, C, R>(
         TriFunction<A, B, C, R> triFunction,
-        Class<A> leftType,
-        Class<B> middleType,
-        Class<C> rightType,
-        Class<R> returnType
+        TypeToken<A> leftType,
+        TypeToken<B> middleType,
+        TypeToken<C> rightType,
+        TypeToken<R> returnType
 ) implements TypedTriFunction<A, B, C, R> {
     TypedTriFunctionImpl {
-        Preconditions.allNonNull(Map.of(
+        Preconditions.ensureAllNonNull(Map.of(
                 "triFunction", triFunction,
                 "leftType",  leftType,
                 "middleType", middleType,

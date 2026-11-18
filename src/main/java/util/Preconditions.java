@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
  * A simple assertion utility class.
@@ -18,10 +19,29 @@ public enum Preconditions {;
      * @param message   the message to include in the error if the assertion fails
      * @throws IllegalArgumentException if the condition is false
      */
-    public static void assertTrue(boolean condition, String message)
+    public static void ensureTrue(boolean condition, String message)
             throws IllegalArgumentException {
         if (!condition) {
             throw new IllegalArgumentException(message);
+        }
+    }
+
+    /**
+     * Asserts that a condition is true. If it is not,
+     * an IllegalArgumentException is thrown with the given message.
+     * Use this method over
+     * {@link Preconditions#ensureTrue(boolean, String)}
+     *  if computing the error message string is expensive
+     *
+     * @param condition the condition to check
+     * @param message   A supplier of the message to include in the error
+     *                  if the assertion fails.
+     * @throws IllegalArgumentException if the condition is false
+     */
+    public static void ensureTrue(boolean condition, Supplier<String> message)
+            throws IllegalArgumentException {
+        if (!condition) {
+            throw new IllegalArgumentException(message.get());
         }
     }
 
@@ -37,7 +57,7 @@ public enum Preconditions {;
      * @return value if the condition is true
      * @throws IllegalArgumentException if the condition is false
      */
-    public static <T> T assertTrue(
+    public static <T> T ensureTrue(
             T value,
             Predicate<T> condition,
             Function<T, String> message
@@ -57,7 +77,7 @@ public enum Preconditions {;
      * @param message   the message to include in the error if the assertion fails
      * @throws IllegalArgumentException if the condition is true
      */
-    public static void assertFalse(boolean condition, String message)
+    public static void ensureFalse(boolean condition, String message)
             throws IllegalArgumentException {
         if (condition) {
             throw new IllegalArgumentException(message);
@@ -77,7 +97,7 @@ public enum Preconditions {;
      * @return value if the condition is false
      * @throws IllegalArgumentException if the condition is true
      */
-    public static <T> T assertFalse(
+    public static <T> T ensureFalse(
             T value,
             Predicate<T> condition,
             String message
@@ -100,7 +120,7 @@ public enum Preconditions {;
      * @param <T>      the type of the values being compared
      * @throws IllegalArgumentException if the values are not equal
      */
-    public static <T> void assertEquals(
+    public static <T> void ensureEqual(
             T expected,
             T actual,
             String message
@@ -123,7 +143,7 @@ public enum Preconditions {;
      *
      * @param namedObjects A set of objects which shouldn't be null.
      */
-    public static void allNonNull(Map<String, Object> namedObjects) {
+    public static void ensureAllNonNull(Map<String, Object> namedObjects) {
         namedObjects.forEach(
                 (name, obj) -> Objects.requireNonNull(
                         obj,

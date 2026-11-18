@@ -60,7 +60,7 @@ public enum SeededInitialiser {;
             if (neededIndividuals <= 0) {
                 return seed.subPopulation(0, desiredPopulationSize);
             }
-            final Population<I> remainingPop = Preconditions.assertTrue(
+            final Population<I> remainingPop = Preconditions.ensureTrue(
                     initialiserFromDesiredSize.apply(desiredPopulationSize).initialize(),
                     p -> p.size() == neededIndividuals,
                     p -> "Initialiser didn't produce correct number "

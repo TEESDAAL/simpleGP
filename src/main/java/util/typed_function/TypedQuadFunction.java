@@ -1,14 +1,14 @@
 package util.typed_function;
 
-import gp.impl.individual.typed_tree.NodeCreator;
-import gp.impl.individual.typed_tree.NodeFunction;
-import gp.impl.individual.typed_tree.QuaternaryNode;
+import com.google.common.reflect.TypeToken;
+import gp.impl.individual.tree.NodeCreator;
+import gp.impl.individual.tree.non_terminals.QuaternaryNode;
 import util.OptionUtils;
-import util.QuadFunction;
 import util.Preconditions;
+import util.QuadFunction;
 import util.Quadruple;
+import util.sequence.impls.Quartet;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -19,11 +19,11 @@ public interface TypedQuadFunction<A, B, C, D, R>
 {
     static <A, B, C, D, R> TypedQuadFunction<A, B, C, D, R> of(
             QuadFunction<A, B, C, D, R> f,
-            Class<A> leftType,
-            Class<B> middleLeftType,
-            Class<C> middleRightType,
-            Class<D> rightType,
-            Class<R> returnType
+            TypeToken<A> leftType,
+            TypeToken<B> middleLeftType,
+            TypeToken<C> middleRightType,
+            TypeToken<D> rightType,
+            TypeToken<R> returnType
     ) {
         return new TypedQuadFunctionImpl<>(
                 f,
@@ -40,23 +40,23 @@ public interface TypedQuadFunction<A, B, C, D, R>
         return 4;
     }
 
-    Class<A> leftType();
+    TypeToken<A> leftType();
 
-    Class<B> middleLeftType();
+    TypeToken<B> middleLeftType();
 
-    Class<C> middleRightType();
+    TypeToken<C> middleRightType();
 
-    Class<D> rightType();
+    TypeToken<D> rightType();
 
     @Override
-    default <Terminals> Optional<ImmutableNode<Terminals, R, ?, ?>> toNode(
-            String name, NodeCreator<Terminals> childSupplier
+    default <T> Optional<QuaternaryNode<T, A, B, C, D, R>> toNode(
+            String name, NodeCreator<T> childSupplier
     ) {
         return OptionUtils.and(
-                childSupplier.get(leftType()),
-                () -> childSupplier.get(middleLeftType()),
-                () -> childSupplier.get(middleRightType()),
-                () -> childSupplier.get(rightType()),
+                childSupplier.createNode(leftType()),
+                () -> childSupplier.createNode(middleLeftType()),
+                () -> childSupplier.createNode(middleRightType()),
+                () -> childSupplier.createNode(rightType()),
                 (left, middleLeft, middleRight, right) -> QuaternaryNode.of(
                         name,
                         this,
@@ -69,8 +69,8 @@ public interface TypedQuadFunction<A, B, C, D, R>
     }
 
     @Override
-    default List<Class<?>> inputTypes() {
-        return List.of(leftType(), middleLeftType(), middleRightType(), rightType());
+    default Quartet<TypeToken<?>> inputTypes() {
+        return Quartet.of(leftType(), middleLeftType(), middleRightType(), rightType());
     }
 
     @Override
@@ -87,18 +87,20 @@ public interface TypedQuadFunction<A, B, C, D, R>
                 returnType()
         );
     }
+
+    TypeToken<R> returnType();
 }
 
 record TypedQuadFunctionImpl<A, B, C, D, R>(
         QuadFunction<A, B, C, D, R> quadFunction,
-        Class<A> leftType,
-        Class<B> middleLeftType,
-        Class<C> middleRightType,
-        Class<D> rightType,
-        Class<R> returnType
+        TypeToken<A> leftType,
+        TypeToken<B> middleLeftType,
+        TypeToken<C> middleRightType,
+        TypeToken<D> rightType,
+        TypeToken<R> returnType
 ) implements TypedQuadFunction<A, B, C, D, R> {
     TypedQuadFunctionImpl {
-        Preconditions.allNonNull(Map.of(
+        Preconditions.ensureAllNonNull(Map.of(
                 "quadFunction", quadFunction,
                 "leftType", leftType,
                 "middleLeftType", middleLeftType,

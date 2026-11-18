@@ -13,7 +13,8 @@ public interface DirectlyComparableFitness<
 
     /**
      * Determine if this fitness is better, worse or equal to this individual.
-     * If this is considered better than other Comparison.BETTER is returned.
+     * If this is considered better than other
+     * {@link Comparison#BETTER} is returned.
      * @param other The other individual to compare against.
      * @return the comparison of this to other.
      */

@@ -81,11 +81,6 @@ public enum Comparison {
             T item2
     ) {
         final int result = item1.compareTo(item2);
-        return switch (null) {
-            case Void _ when result > 0 -> BETTER;
-            case Void _ when result < 0 -> WORSE;
-            default -> EQUAL;
-        };
         if (result > 0) {
             return BETTER;
         }
@@ -94,6 +89,7 @@ public enum Comparison {
         }
         return EQUAL;
     }
+
     void whichInt(int v) {
         switch (v) {
             case 0 ->

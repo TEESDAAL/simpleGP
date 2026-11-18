@@ -72,7 +72,7 @@ public interface IndividualInitialiser<I> extends Initialiser<I>, Parallelizeabl
      * It does this by repolling this until a unique individual is generated,
      * or until numTries is exceeded.
      * Note: This method determines uniqueness based on .hashCode and .equals
-     * therefore these must be implemented correctly on I.
+     * therefore these must be implemented correctly on <code>I</code>.
      *
      * @param numTries The number of times to recreate an individual
      *                 before accepting a duplicate
@@ -102,5 +102,3 @@ public interface IndividualInitialiser<I> extends Initialiser<I>, Parallelizeabl
         };
     }
 }
-
-

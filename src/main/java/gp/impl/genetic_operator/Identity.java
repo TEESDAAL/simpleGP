@@ -1,22 +1,26 @@
 package gp.impl.genetic_operator;
 
-import util.operator.UnaryOperator;
+import gp.core.individual.Individual;
+import gp.impl.individual.lineage.Lineage;
+import util.sequence.impls.Solo;
 
-import java.util.List;
-
-/**
- * Identity operator that returns its input unchanged.
- * Used as a preservation operator in genetic programming.
- * @param <T> The type of object
- */
-public class Identity<T> implements UnaryOperator<T, List<T>> {
-    /**
-     * Returns the parent unchanged.
-     * @param parent The input
-     * @return The same input
-     */
+public abstract class Identity<
+        T, R,
+        I extends Individual<T, R>
+> extends UnaryGeneticOperator<
+        T, R,
+        I, I, I, I,
+        Identity<T, R, I>
+> {
     @Override
-    public List<T> produce(final T parent) {
-        return List.of(parent);
+    protected final Solo<I> produceUntracked(I parent) {
+        return Solo.of(parent);
     }
+
+    @Override
+    protected final I unwrap(I parent) {
+        return parent;
+    }
+
+    protected abstract I wrap(I parent, Lineage lineage);
 }

@@ -1,6 +1,5 @@
 package gp.core.fitness;
 
-import util.Pair;
 import util.stream_util.StreamZipper;
 
 import java.util.ArrayList;
@@ -22,6 +21,8 @@ import java.util.function.Function;
 public interface MultiObjectiveFitness<
         Self extends MultiObjectiveFitness<Self>
 > extends Fitness<Self> {
+
+
     /**
      * Gets the list of single-objective fitness values.
      *
@@ -56,7 +57,7 @@ public interface MultiObjectiveFitness<
     default Comparison paretoComparison(Self other) {
         assert this.fitnesses().size() == other.fitnesses().size();
 
-        final List<Comparison> comparisons = StreamZipper.zip(
+        final List<Comparison> comparisons = StreamZipper.zipOrThrow(
             this.fitnesses().stream(),
             other.fitnesses().stream(),
             SingleObjectiveFitness::compare
@@ -126,19 +127,20 @@ public interface MultiObjectiveFitness<
         Function<I, MOF> extractor
     ) {
 
-        final List<Pair<I, MOF>> front = new ArrayList<>();
+        final List<AssessedIndividual<I, MOF>> front = new ArrayList<>();
         for (final I currentInd : individuals) {
             final MOF currentFitness = extractor.apply(currentInd);
             final boolean dominated = front.stream()
-                    .map(Pair::second)
+                    .map(AssessedIndividual::fitness)
                     .anyMatch(currentFitness::isDominatedBy);
+
             if (!dominated) {
-                front.removeIf(p -> currentFitness.dominates(p.second()));
-                front.add(Pair.of(currentInd, currentFitness));
+                front.removeIf(p -> currentFitness.dominates(p.fitness()));
+                front.add(new AssessedIndividual<>(currentInd, currentFitness));
             }
         }
 
-        return front.stream().map(Pair::first).toList();
+        return front.stream().map(AssessedIndividual::individual).toList();
     }
 
 
@@ -214,3 +216,7 @@ public interface MultiObjectiveFitness<
     }
 }
 
+record AssessedIndividual<
+        I,
+        MOF extends MultiObjectiveFitness<MOF>
+>(I individual, MOF fitness) {}

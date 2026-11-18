@@ -36,7 +36,7 @@ public record Elitism<
      * @param fitnessComparatorFunction A function that produces a fitness comparator
      */
     public Elitism {
-        Preconditions.assertTrue(
+        Preconditions.ensureTrue(
                 elitismCount >= 0,
                 "elitismCount must be >= 0"
         );

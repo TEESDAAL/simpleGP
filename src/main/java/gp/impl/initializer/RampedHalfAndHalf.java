@@ -1,5 +1,6 @@
 package gp.impl.initializer;
 
+import com.google.common.reflect.TypeToken;
 import gp.Population;
 import gp.core.initializer.IndividualInitialiser;
 import gp.core.initializer.Initialiser;
@@ -39,7 +40,7 @@ public class RampedHalfAndHalf<Terminal, R> implements Initialiser<
     private final RandomSource random;
     private final PrimitiveSet<Terminal> primitiveSet;
     private final int maxTries;
-    private final Class<R> returnType;
+    private final TypeToken<R> returnType;
 
     /**
      * Create a RampedHalfAndHalf initializer.
@@ -57,7 +58,7 @@ public class RampedHalfAndHalf<Terminal, R> implements Initialiser<
             PrimitiveSet<Terminal> primitiveSet,
             int populationSize,
             int maxTries,
-            Class<R> returnType
+            TypeToken<R> returnType
     ) {
         if (maxDepth < 2) {
             throw new IllegalArgumentException("maxDepth must be at least 2");

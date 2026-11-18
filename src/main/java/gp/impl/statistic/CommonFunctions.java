@@ -84,7 +84,7 @@ public enum CommonFunctions implements CollectToDouble<Double> {
      * @return the median value
      */
     public static double median(Collection<? extends Number> numbers) {
-        Preconditions.assertFalse(
+        Preconditions.ensureFalse(
                 numbers.isEmpty(),
                 "Cannot get the median of an empty collection"
         );
@@ -111,7 +111,7 @@ public enum CommonFunctions implements CollectToDouble<Double> {
      * @return the mode value
      */
     public static <N extends Number> N mode(Collection<N> numbers) {
-        Preconditions.assertFalse(
+        Preconditions.ensureFalse(
                 numbers.isEmpty(),
                 "Cannot get the mode of an empty collection"
         );

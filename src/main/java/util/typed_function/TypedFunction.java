@@ -1,26 +1,31 @@
 package util.typed_function;
 
-import gp.impl.individual.typed_tree.NodeCreator;
-import gp.impl.individual.typed_tree.NodeFunction;
-import gp.impl.individual.typed_tree.UnaryNode;
+import com.google.common.reflect.TypeToken;
+import gp.impl.individual.tree.Node;
+import gp.impl.individual.tree.NodeCreator;
+import gp.impl.individual.tree.non_terminals.UnaryNode;
 import util.Preconditions;
+import util.sequence.impls.Solo;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 public interface TypedFunction<A, R> extends
-        NodeFunction<R, TypedFunction<A, R>>,
+        util.typed_function.NodeFunction<R, TypedFunction<A, R>>,
         Function<A, R>
 {
     static <A, R> TypedFunction<A, R> of(
             Function<A, R> f,
-            Class<A> inputType,
-            Class<R> returnType
+            TypeToken<A> inputType,
+            TypeToken<R> returnType
     ) {
-        return new TypedFunctionImpl<>(f, inputType, returnType);
+        return new TypedFunctionImpl<>(
+                f,
+                inputType,
+                returnType
+        );
     }
 
     @Override
@@ -28,13 +33,13 @@ public interface TypedFunction<A, R> extends
         return 1;
     }
 
-    Class<A> inputType();
+    TypeToken<A> inputType();
 
     @Override
-    default <Terminals> Optional<ImmutableNode<Terminals, R, ?, ?>> toNode(
+    default <Terminals> Optional<Node<Terminals, R, ?>> toNode(
             String name, NodeCreator<Terminals> childSupplier
     ) {
-        return childSupplier.get(inputType()).map(
+        return childSupplier.createNode(inputType()).map(
                 n -> UnaryNode.of(
                         name,
                         this,
@@ -44,18 +49,20 @@ public interface TypedFunction<A, R> extends
     }
 
     @Override
-    default List<Class<?>> inputTypes() {
-        return List.of(inputType());
+    default Solo<TypeToken<?>> inputTypes() {
+        return Solo.of(inputType());
     }
+
+    TypeToken<R> returnType();
 }
 
 record TypedFunctionImpl<A, R>(
         Function<A, R> function,
-        Class<A> inputType,
-        Class<R> returnType
+        TypeToken<A> inputType,
+        TypeToken<R> returnType
 ) implements TypedFunction<A, R> {
     TypedFunctionImpl {
-        Preconditions.allNonNull(Map.of(
+        Preconditions.ensureAllNonNull(Map.of(
                 "function", function,
                 "inputType", inputType,
                 "returnType", returnType

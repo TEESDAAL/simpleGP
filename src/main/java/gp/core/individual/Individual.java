@@ -1,5 +1,6 @@
 package gp.core.individual;
 
+import gp.impl.genetic_operator.Lineaged;
 import gp.impl.individual.lineage.Lineage;
 
 import java.util.List;
@@ -10,7 +11,7 @@ import java.util.List;
  * @param <T> The terminal type
  * @param <R> The return type
  */
-public interface Individual<T, R> {
+public interface Individual<T, R> extends Lineaged {
     /**
      * Evaluates this individual on the given terminals.
      *
@@ -22,8 +23,9 @@ public interface Individual<T, R> {
     /**
      * @return The linage of this individual
      */
+    @Override
     default Lineage lineage() {
-        return Lineage.untracked;
+        return Lineage.UNTRACKED;
     }
 
     /**
@@ -43,7 +45,7 @@ public interface Individual<T, R> {
 
 
 record LineagedIndividual<T, R>(
-        Individual<T,R> individual,
+        Individual<T, R> individual,
         Lineage lineage
 ) implements Individual<T, R> {
     @Override

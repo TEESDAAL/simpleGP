@@ -82,7 +82,7 @@ public record RandomSampler<T>(
             RandomSource random,
             List<T> data
     ) {
-        Preconditions.assertFalse(
+        Preconditions.ensureFalse(
                 data.isEmpty(),
                 "Cannot create a sampler from an empty collection"
         );
@@ -141,7 +141,7 @@ public record RandomSampler<T>(
      */
     @Override
     public T sample() {
-        return RandomSampler.sampleOrThrow(this.data, this.random);
+        return RandomSampler.sampleOrThrow(this.random, this.data);
     }
 
     /**
@@ -208,7 +208,7 @@ public record RandomSampler<T>(
             return Optional.empty();
         }
 
-        int randomIndex = random.nextInt(0, data.size());
+        final int randomIndex = random.nextInt(0, data.size());
         return Optional.of(data.get(randomIndex));
     }
 
@@ -216,16 +216,16 @@ public record RandomSampler<T>(
      * Samples an optional element from the collection.
      *
      * @param <T>    The element type
-     * @param data   The collection to sample from
      * @param random The random number generator
+     * @param data   The collection to sample from
      * @return An optional containing a random element if data is not
      * empty
      * @throws NoSuchElementException If the data is empty.
      * @see #sampleOrThrow If you don't know if the collection is empty
      */
     public static <T> T sampleOrThrow(
-            List<T> data,
-            RandomSource random
+            RandomSource random,
+            List<T> data
     ) throws NoSuchElementException {
         if (data.isEmpty()) {
             throw new NoSuchElementException(
@@ -233,7 +233,7 @@ public record RandomSampler<T>(
             );
         }
 
-        int randomIndex = random.nextInt(0, data.size());
+        final int randomIndex = random.nextInt(0, data.size());
         return data.get(randomIndex);
     }
 
@@ -242,15 +242,15 @@ public record RandomSampler<T>(
      * Samples an optional element from the collection.
      *
      * @param <T>    The element type
-     * @param data   The collection to sample from
      * @param random The random number generator
+     * @param data   The collection to sample from
      * @return An optional containing a random element if data is not
      * empty
      * @see #sampleOrThrow If you don't know if the collection is empty
      */
     public static <T> T potentiallyNonDeterministicSampleOrThrow(
-            Collection<T> data,
-            RandomSource random
+            RandomSource random,
+            Collection<T> data
     ) throws IllegalArgumentException {
         if (data.isEmpty()) {
             throw new IllegalArgumentException(
@@ -258,12 +258,12 @@ public record RandomSampler<T>(
             );
         }
 
-        int randomIndex = random.nextInt(0, data.size());
+        final int randomIndex = random.nextInt(0, data.size());
         if (data instanceof List<T> list) {
             return list.get(randomIndex);
         }
         int i = 0;
-        for (T element : data) {
+        for (final T element : data) {
             if (i == randomIndex) {
                 return element;
             }

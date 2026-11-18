@@ -1,8 +1,7 @@
 package gp.impl.individual.lineage;
 
 
-import gp.core.individual.Individual;
-import gp.core.individual.LineagedIndividual;
+import gp.impl.genetic_operator.Lineaged;
 import util.operator.Operator;
 import util.sequence.Sequence;
 
@@ -11,7 +10,7 @@ import java.util.Optional;
 
 public non-sealed interface Descendant<
         I,
-        P extends Individual<?, ?>,
+        P extends Lineaged,
         Op extends Operator<P, Sequence<I>>
 > extends Tracked {
     Op operator();
@@ -21,6 +20,7 @@ public non-sealed interface Descendant<
     default Optional<Progenitor<?>> asProgenitor() {
         return Optional.empty();
     }
+
     @Override
     default Optional<Descendant<?, ?, ?>> asDescendant() {
         return Optional.of(this);
@@ -29,6 +29,6 @@ public non-sealed interface Descendant<
 
 record DescendantImpl<
         I,
-        P extends Individual<?, ?>,
+        P extends Lineaged,
         Op extends Operator<P, Sequence<I>>
 >(Op operator, List<P> parents) implements Descendant<I, P, Op> {}

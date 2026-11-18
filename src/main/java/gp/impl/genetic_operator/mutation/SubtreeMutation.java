@@ -1,21 +1,26 @@
 package gp.impl.genetic_operator.mutation;
 
+import com.google.common.reflect.TypeToken;
 import gp.core.individual.Individual;
 import gp.core.primitive_set.PrimitiveSet;
 import gp.impl.genetic_operator.UnaryGeneticOperator;
-import gp.impl.individual.NodeSelector;
-import gp.impl.individual.SelectionMethod;
-import gp.impl.individual.typed_tree.*;
+import gp.impl.genetic_operator.crossover.CommonNodeCounts;
+import gp.impl.genetic_operator.crossover.PathToNode;
+import gp.impl.genetic_operator.crossover.ValidNodeCounter;
+import gp.impl.individual.tree.Node;
+import gp.impl.individual.tree.tree_utils.Path;
+import gp.impl.individual.tree.tree_utils.Root;
+import gp.impl.individual.tree.tree_utils.Zipper;
 import gp.impl.initializer.NodeInitialiser;
-import gp.impl.selector.random.RandomSampler;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import util.Repeat;
-import util.Updater;
 import util.random.RandomSource;
-import util.sequence.Single;
+import util.sequence.impls.Solo;
 
-import java.util.*;
+import java.util.Optional;
+
+import static gp.impl.genetic_operator.crossover.Crossover.samplePathToRandomMutationPoint;
 
 /**
  * Subtree mutation operator that replaces a subtree
@@ -27,23 +32,40 @@ public abstract class SubtreeMutation<
         P extends Individual<T, Out>,
         I extends Individual<T, Out>,
         Self extends SubtreeMutation<T, Out, P, I, Self>
-> extends UnaryGeneticOperator<
+        > extends UnaryGeneticOperator<
         T, Out,
         P,
-        Node<T, Out, ?, ?, ?, ?>,
-        ImmutableNode<T, Out, ?, ?>,
+        Node<T, Out, ?>,
+        Node<T, Out, ?>,
         I,
         Self
-> {
-    private static final Logger logger = LoggerFactory.getLogger(SubtreeMutation.class);
+        > {
+    private static final Logger LOGGER = LoggerFactory.getLogger(
+            SubtreeMutation.class);
     private final RandomSource random;
     private final PrimitiveSet<T> primitiveSet;
     private final int depthLimit;
     private final int attemptLimit;
 
-    protected NodeSelector selectionMethod() {
-        return SelectionMethod.INCLUDE_ROOT;
+    protected ValidNodeCounter<T> selectionMethod() {
+        return CommonNodeCounts.allValid();
     }
+
+    protected <R> Optional<Node<T, R, ?>> createSubtree(
+            TypeToken<R> returnType,
+            int depthLimit
+    ) {
+        return NodeInitialiser.grow(
+                        random,
+                        primitiveSet,
+                        1,
+                        1,
+                        depthLimit,
+                        returnType
+                )
+                .recursivelyConstructIndividual(0, returnType);
+    }
+
     /**
      * @param random       The random number generator
      * @param primitiveSet The set of terminals and non-terminals.
@@ -70,84 +92,87 @@ public abstract class SubtreeMutation<
      * @return A mutated immutable copy of the tree
      */
     @Override
-    @SuppressWarnings("unchecked") // Type erasure :(
-    public Single<ImmutableNode<T, Out, ?, ?>> produceUntracked(
-            final Node<T, Out, ?, ?, ?, ?> root
+    public Solo<Node<T, Out, ?>> produceUntracked(
+            final Node<T, Out, ?> root
     ) {
-        final ImmutableNode<T, Out, ?, ?> immRoot = root.immutableCopy();
-        return Repeat.<ImmutableNode<T, Out, ?, ?>>untilSuccess(
+        return Repeat.untilSuccess(
                 attemptLimit,
-                _ -> switch (immRoot) {
-                    case ImmutableTerminal<?, ?> term -> this.selectionMethod()
-                            .sampleTerminalOfType(
-                                    this.random,
-                                    immRoot,
-                                    (Class<Out>) term.returnType()
-                            ).map(Terminal::recoverMutability);
-                    case ImmutableNonTerminal<?, ?, ?, ?> nonTerminal -> mutateSubTree(
-                            (ImmutableNonTerminal<T, Out, ?, ?>) nonTerminal
-                    );
-                }
-        )
-                .map(Single::of)
-                .orElseGet(() -> Single.of(onFailure(immRoot)));
+                _ -> attemptSubtreeMutation(
+                        random,
+                        depthLimit,
+                        root
+                )
+        ).orElseGet(() -> {
+            logMaxAttemptsReached(root, depthLimit, attemptLimit);
+            return onFailure(root);
+        });
+
     }
 
-    protected Single<ImmutableNode<T, Out, ?, ?>> onFailure(
-            ImmutableNode<T, Out, ?, ?> immRoot
+    private static void logMaxAttemptsReached(
+            Node<?, ?, ?> node,
+            int depthLimit,
+            int attemptLimit
     ) {
-        return Single.of(immRoot);
+        LOGGER.atWarn()
+                .addArgument(node)
+                .addArgument(attemptLimit)
+                .addArgument(depthLimit)
+                .log("""
+                    NODE: {}
+                    ATTEMPTS: {}
+                    MAX_DEPTH: {}
+                    """
+                );
     }
 
-    // Another type erasure L
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private Optional<ImmutableNode<T, Out, ?, ?>> mutateSubTree(
-            final ImmutableNonTerminal<T, Out, ?, ?> root
+    private Optional<Solo<Node<T, Out, ?>>> attemptSubtreeMutation(
+            RandomSource random,
+            int depthLimit,
+            Node<T, Out, ?> root
     ) {
-        final boolean shouldMutateRoot = random.nextInt(0, root.size()) == 0;
-        if (shouldMutateRoot) {
-            return this.createSubTree(depthLimit, root.returnType());
-        }
-        // Select a random non-terminal node to mutate
-        final List<MutableNonTerminal> nonTerminals = root.mutableCopy().stream()
-                .filter(n -> n instanceof MutableNonTerminal)
-                .map(n -> (MutableNonTerminal) n)
-                .toList();
-
-        final MutableNonTerminal mutationPoint = RandomSampler.sampleOrThrow(
-                nonTerminals, random
+        final Optional<
+                PathToNode
+        > optionalPathToMutationPoint = samplePathToRandomMutationPoint(
+                random,
+                root,
+                this.selectionMethod()
         );
-
-        final int depthOfMutationPoint = root.depth() - mutationPoint.depth();
-        // Unsure why this needs to be a variable and can't be inlined :(
-        final Updater<MutableNode<T, ?, ?, ?>> updater = t -> createSubTree(
-                depthLimit - depthOfMutationPoint,
-                t.returnType()
-        ).orElseThrow().mutableCopy();
-
-        try {
-            mutationPoint.replaceChild(
-                    random.nextInt(0, mutationPoint.combiner().arity()),
-                    updater
-            );
-            return Optional.of(root);
-        } catch (NoSuchElementException _) {
+        if (optionalPathToMutationPoint.isEmpty()) {
             return Optional.empty();
         }
+        final PathToNode pathToMutationPoint = optionalPathToMutationPoint.get();
+        final Zipper<T, ?> zipper = Zipper.fromPathOrThrow(
+                root,
+                pathToMutationPoint
+        );
+
+        final int depthOfSelectedNode = pathToMutationPoint.path().size();
+
+        final TypeToken<?> returnType = switch (zipper.context()) {
+            case Root<T> _ -> zipper.focus().returnType();
+            case Path<T> p ->
+                    p.parent().inputTypes().getOrThrow(p.index());
+        };
+        return this.createSubtree(
+                returnType,
+                depthLimit - depthOfSelectedNode
+        ).map(
+                subtree -> Solo.of(
+                        zipper.replaceOrThrow(subtree)
+                                .rebuildOrThrow(root.returnType())
+                                .self()
+                )
+        );
+
     }
 
 
-    private <OutputType> Optional<ImmutableNode<T, OutputType, ?, ?>> createSubTree(
-            final int maxDepthParam,
-            final Class<OutputType> returnType
+    protected Solo<Node<T, Out, ?>> onFailure(
+            Node<T, Out, ?> immRoot
     ) {
-        return NodeInitialiser.grow(
-                random, primitiveSet, 1,
-                attemptLimit, maxDepthParam, Objects.requireNonNull(returnType)
-        ).recursivelyConstructIndividual(0, returnType);
+        return Solo.of(immRoot);
     }
-
-
 
     public final PrimitiveSet<T> primitiveSet() {
         return primitiveSet;
@@ -163,12 +188,9 @@ public abstract class SubtreeMutation<
 
     @Override
     public String toString() {
-        return "SubtreeMutation[" +
-                "primitiveSet=" + primitiveSet + ", " +
-                "depthLimit=" + depthLimit + ", " +
-                "attemptLimit=" + attemptLimit + ']';
+        return "SubtreeMutation["
+               + "primitiveSet=" + primitiveSet + ", "
+               + "depthLimit=" + depthLimit + ", "
+               + "attemptLimit=" + attemptLimit + ']';
     }
-
 }
-
-

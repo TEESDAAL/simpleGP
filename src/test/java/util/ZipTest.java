@@ -19,7 +19,7 @@ public class ZipTest {
                         3 + 8,
                         4 + 9
                 ),
-                StreamZipper.zip(
+                StreamZipper.zipOrThrow(
                         IntStream.range(0, 5).boxed(),
                         IntStream.range(5, 10).boxed(),
                         Integer::sum
@@ -30,14 +30,11 @@ public class ZipTest {
     @Test
     public void zipUnequalLengths() {
         assertEquals(
-                List.of(
-                        Pair.of(0, 5),
-                        Pair.of(1, 6),
-                        Pair.of(2, 7)
-                ),
-                StreamZipper.zip(
+                List.of(5, 7, 9),
+                StreamZipper.zipToSmallest(
                         IntStream.range(0, 5).boxed(),
-                        IntStream.range(5, 8).boxed()
+                        IntStream.range(5, 8).boxed(),
+                        Integer::sum
                 ).toList()
         );
     }
@@ -52,7 +49,7 @@ public class ZipTest {
                         3 + 8,
                         4 + 9
                 ),
-                StreamZipper.zip(
+                StreamZipper.zipOrThrow(
                         IntStream.range(0, 5).boxed().parallel(),
                         IntStream.range(5, 10).boxed().parallel(),
                         Integer::sum

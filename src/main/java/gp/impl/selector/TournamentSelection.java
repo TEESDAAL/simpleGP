@@ -40,7 +40,7 @@ public record TournamentSelection<
      * @param tournamentSize The desired tournament size, must be positive.
      */
     public TournamentSelection {
-        Preconditions.assertTrue(
+        Preconditions.ensureTrue(
                 tournamentSize > 0,
                 "Tournament size must be greater than 0"
         );
@@ -84,7 +84,7 @@ public record TournamentSelection<
         }
         return () -> IntStream.range(0, tournamentSize)
                 .mapToObj(ignored -> RandomSampler.sampleOrThrow(
-                        individuals, random
+                        random, individuals
                 )).reduce(this.selectBetter(localComparer))
                 .orElseThrow();
     }

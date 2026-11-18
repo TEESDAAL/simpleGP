@@ -1,5 +1,6 @@
 package gp.impl.statistic;
 
+import com.google.common.reflect.TypeToken;
 import util.typed_function.TypedBiFunction;
 
 import java.math.BigDecimal;
@@ -24,18 +25,18 @@ public enum NumericUtils implements TypedBiFunction<Double, Double, Double> {
     };
 
     @Override
-    public Class<Double> returnType() {
-        return Double.class;
+    public TypeToken<Double> returnType() {
+        return new TypeToken<>() {};
     }
 
     @Override
-    public Class<Double> leftType() {
-        return Double.class;
+    public TypeToken<Double> leftType() {
+        return new TypeToken<>() {};
     }
 
     @Override
-    public Class<Double> rightType() {
-        return Double.class;
+    public TypeToken<Double> rightType() {
+        return new TypeToken<>() {};
     }
 
     /**

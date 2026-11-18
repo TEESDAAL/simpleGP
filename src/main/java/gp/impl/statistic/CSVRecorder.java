@@ -30,13 +30,13 @@ public record CSVRecorder<T>(
      * @param columns   the columns to record in the CSV file
      */
     public CSVRecorder {
-        Preconditions.assertFalse(
+        Preconditions.ensureFalse(
                 columns.isEmpty(),
                 "At least one column must be provided"
         );
 
         if (writeFile.exists()) {
-            Preconditions.assertTrue(
+            Preconditions.ensureTrue(
                     writeFile.length() == 0,
                     "File " + writeFile.getPath()
                             + " exists and is not empty"
@@ -77,12 +77,12 @@ public record CSVRecorder<T>(
             final Map<String, Function<Population<T>, String>> columns
     ) throws IOException {
         if (!writeFile.exists()) {
-            Preconditions.assertTrue(
+            Preconditions.ensureTrue(
                     writeFile.createNewFile(),
                     "Unable to create file " + writeFile.getAbsolutePath()
             );
         }
-        Preconditions.assertTrue(
+        Preconditions.ensureTrue(
                 writeFile.canWrite(),
                 "Cannot write to file " + writeFile.getAbsolutePath()
         );

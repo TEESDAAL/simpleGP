@@ -1,9 +1,10 @@
 package gp.core.primitive_set;
 
 
+import com.google.common.reflect.TypeToken;
 import gp.core.initializer.EphemeralConstant;
 import gp.core.initializer.TypedTerminal;
-import gp.impl.individual.testTree.TrinaryNode;
+import gp.impl.individual.tree.NamedNodeFunction;
 import util.QuadFunction;
 import util.TriFunction;
 
@@ -30,10 +31,10 @@ public interface PrimitiveSetBuilder<T, Self extends PrimitiveSetBuilder<T, Self
         return PrimitiveSetBuilderImpl.empty();
     }
 
-    static <T, R> PrimitiveSetBuilderWithDefaultClass<T, R> withDefaultClass(
-            Class<R> defaultType
+    static <T, R> PrimitiveSetBuilderWithDefaultTypeToken<T, R> withDefaultType(
+            TypeToken<R> defaultType
     ) {
-        return new PrimitiveSetBuilderWithDefaultClass<T, R>(
+        return new PrimitiveSetBuilderWithDefaultTypeToken<T, R>(
                 empty(),
                 defaultType
         );
@@ -59,7 +60,7 @@ public interface PrimitiveSetBuilder<T, Self extends PrimitiveSetBuilder<T, Self
      * @return this
      * @throws IllegalArgumentException if nonTerminal is already in the primitive set.
      */
-    Self addNonTerminal(TrinaryNode.NamedNodeFunction<?, ?> nonTerminal);
+    Self addNonTerminal(NamedNodeFunction<?, ?> nonTerminal);
 
     /**
      * Adds the ephemeral constant to the terminal set. Must be unique.
@@ -92,7 +93,7 @@ public interface PrimitiveSetBuilder<T, Self extends PrimitiveSetBuilder<T, Self
      *                                  present in the terminal set.
      */
     default <R> Self addTerminal(
-            String name, Function<T, R> terminal, Class<R> returnType
+            String name, Function<T, R> terminal, TypeToken<R> returnType
     ) {
         return this.addTerminal(TypedTerminal.of(name, terminal, returnType));
     }
@@ -109,7 +110,7 @@ public interface PrimitiveSetBuilder<T, Self extends PrimitiveSetBuilder<T, Self
      *                                  present in the terminal set.
      */
     default <R> Self addUncachedTerminal(
-            String name, Function<T, R> terminal, Class<R> returnType
+            String name, Function<T, R> terminal, TypeToken<R> returnType
     ) {
         return this.addTerminal(TypedTerminal.nonCached(name, terminal, returnType));
     }
@@ -126,7 +127,7 @@ public interface PrimitiveSetBuilder<T, Self extends PrimitiveSetBuilder<T, Self
      * @throws IllegalArgumentException if the EphemeralConstant is in the terminal set.
      */
     default <R> Self addEphemeralConstant(
-            Supplier<R> constantCreator, Class<R> returnType
+            Supplier<R> constantCreator, TypeToken<R> returnType
     ) {
         return this.addEphemeralConstant(EphemeralConstant.of(
                 constantCreator, returnType
@@ -149,10 +150,12 @@ public interface PrimitiveSetBuilder<T, Self extends PrimitiveSetBuilder<T, Self
     default <R> Self addEphemeralConstant(
             Function<R, String> namingFunction,
             Supplier<R> constantCreator,
-            Class<R> returnType
+            TypeToken<R> returnType
     ) {
         return this.addEphemeralConstant(EphemeralConstant.of(
-                namingFunction, constantCreator, returnType
+                namingFunction,
+                constantCreator,
+                returnType
         ));
     }
 
@@ -189,10 +192,10 @@ public interface PrimitiveSetBuilder<T, Self extends PrimitiveSetBuilder<T, Self
     default <A, R> Self addNonTerminal(
             String name,
             Function<A, R> nonTerminal,
-            Class<A> inputType,
-            Class<R> returnType
+            TypeToken<A> inputType,
+            TypeToken<R> returnType
     ) {
-        return this.addNonTerminal(TrinaryNode.NamedNodeFunction.of(
+        return this.addNonTerminal(NamedNodeFunction.of(
                 name, nonTerminal, inputType, returnType
         ));
     }
@@ -200,11 +203,11 @@ public interface PrimitiveSetBuilder<T, Self extends PrimitiveSetBuilder<T, Self
     default <A, B, R> Self addNonTerminal(
             String name,
             BiFunction<A, B, R> nonTerminal,
-            Class<A> leftType,
-            Class<B> rightType,
-            Class<R> returnType
+            TypeToken<A> leftType,
+            TypeToken<B> rightType,
+            TypeToken<R> returnType
     ) {
-        this.addNonTerminal(TrinaryNode.NamedNodeFunction.of(
+        this.addNonTerminal(NamedNodeFunction.of(
                 name, nonTerminal, leftType, rightType, returnType
         ));
         return self();
@@ -213,12 +216,12 @@ public interface PrimitiveSetBuilder<T, Self extends PrimitiveSetBuilder<T, Self
     default <A, B, C, R> Self addNonTerminal(
             String name,
             TriFunction<A, B, C, R> nonTerminal,
-            Class<A> leftType,
-            Class<B> middleType,
-            Class<C> rightType,
-            Class<R> returnType
+            TypeToken<A> leftType,
+            TypeToken<B> middleType,
+            TypeToken<C> rightType,
+            TypeToken<R> returnType
     ) {
-        this.addNonTerminal(TrinaryNode.NamedNodeFunction.of(
+        this.addNonTerminal(NamedNodeFunction.of(
                 name, nonTerminal, leftType, middleType, rightType, returnType
         ));
         return self();
@@ -233,7 +236,7 @@ public interface PrimitiveSetBuilder<T, Self extends PrimitiveSetBuilder<T, Self
      *                                  already in the primitive set.
      */
     default Self addAllNonTerminals(
-            Collection<? extends TrinaryNode.NamedNodeFunction<?, ?>> nonTerminals
+            Collection<? extends NamedNodeFunction<?, ?>> nonTerminals
     ) {
         nonTerminals.forEach(this::addNonTerminal);
         return self();
@@ -242,13 +245,13 @@ public interface PrimitiveSetBuilder<T, Self extends PrimitiveSetBuilder<T, Self
     default <A, B, C, D, R> Self addNonTerminal(
             String name,
             QuadFunction<A, B, C, D, R> nonTerminal,
-            Class<A> leftType,
-            Class<B> leftMiddleType,
-            Class<C> rightMiddleType,
-            Class<D> rightType,
-            Class<R> returnType
+            TypeToken<A> leftType,
+            TypeToken<B> leftMiddleType,
+            TypeToken<C> rightMiddleType,
+            TypeToken<D> rightType,
+            TypeToken<R> returnType
     ) {
-        return this.addNonTerminal(TrinaryNode.NamedNodeFunction.of(
+        return this.addNonTerminal(NamedNodeFunction.of(
                 name,
                 nonTerminal,
                 leftType,
@@ -270,7 +273,7 @@ final class PrimitiveSetBuilderImpl<T> implements PrimitiveSetBuilder<
         PrimitiveSetBuilderImpl<T>
         > {
     private final List<TypedTerminal<T, ?>> terminals = new ArrayList<>();
-    private final List<TrinaryNode.NamedNodeFunction<?, ?>> nonTerminals = new ArrayList<>();
+    private final List<NamedNodeFunction<?, ?>> nonTerminals = new ArrayList<>();
     private final List<EphemeralConstant<?>> ephemeralConstants = new ArrayList<>();
 
     private PrimitiveSetBuilderImpl() {
@@ -332,7 +335,7 @@ final class PrimitiveSetBuilderImpl<T> implements PrimitiveSetBuilder<
      */
     @Override
     public PrimitiveSetBuilderImpl<T> addNonTerminal(
-            TrinaryNode.NamedNodeFunction<?, ?> nonTerminal
+            NamedNodeFunction<?, ?> nonTerminal
     ) {
         if (this.nonTerminals.contains(nonTerminal)) {
             throw new IllegalArgumentException("This non-terminal already exists");

@@ -1,44 +1,48 @@
 package example.function_approximation;
 
+import com.google.common.reflect.TypeToken;
 import example.function_approximation.parameters.DoubleNonTerminals;
 import example.function_approximation.parameters.initial.ParameterBuilder;
-import gp.Population;
-import gp.core.fitness.SingleObjectiveFitness;
-import gp.core.individual.AssessedIndividual;
 import gp.core.primitive_set.PrimitiveSet;
 import gp.core.primitive_set.PrimitiveSetBuilder;
-import gp.impl.individual.SingleTreeIndividual;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import util.Pair;
+import util.DataPoint;
 import util.random.SourceOfRandom;
 
-import java.util.Collections;
+import java.util.HashSet;
+import java.util.Optional;
+
+import static gp.impl.individual.tree.tree_utils.CommonTypeTokens.DOUBLE;
 
 public class TestConsistency {
-    PrimitiveSet<Pair<Double, Double>> primitiveSet = PrimitiveSetBuilder.<Pair<Double, Double>>empty()
-            .addUncachedTerminal("x", Pair::first, Double.class)
-            .addUncachedTerminal("y", Pair::second, Double.class)
-            .addAllNonTerminals(Collections.unmodifiableList(DoubleNonTerminals.all()))
+    final PrimitiveSet<DataPoint<Double, Double>> primitiveSet =
+            PrimitiveSetBuilder.<DataPoint<Double, Double>>empty()
+            .addUncachedTerminal("x", DataPoint::x, DOUBLE)
+            .addUncachedTerminal("y", DataPoint::x, DOUBLE)
+            .addAllNonTerminals(DoubleNonTerminals.all())
             .build();
 
-    Class<Double> returnType = Double.class;
+    final TypeToken<Double> returnType = new TypeToken<>() {};
 
     @Test
+    @DisplayName("Runs with the same seed should always produce the same result")
     public void testConsistency() {
-        Population<AssessedIndividual<
-                    Pair<Double, Double>, Double,
-                    SingleTreeIndividual<Pair<Double, Double>, Double>,
-                    SingleObjectiveFitness
-        >>  prevpop = null;
+        var previousPopulation = Optional.empty();
 
         for (int i = 0; i < 10; i++) {
             System.out.println("Run "+i);
             final SourceOfRandom rand = new SourceOfRandom(42);
-            System.out.println(rand.get().nextInt());
-            final var params = ParameterBuilder.<Pair<Double, Double>, Double>of()
-                .initializer(new DefaultInitialiser<>(rand.get(), primitiveSet, returnType))
-                .breeder(new DefaultBreeder<>(rand.get(), primitiveSet))
+
+            final var params = ParameterBuilder.<DataPoint<Double, Double>, Double>of()
+                .initializer(new DefaultInitialiser<>(
+                        rand.get(),
+                        primitiveSet,
+                        returnType,
+                        7
+                ))
+                .breeder(new DefaultBreeder<>(rand.get(), primitiveSet, 10))
                 .testEvaluator(new DefaultAssessor(rand.get(), 10))
                 .trainEvaluator(new DefaultAssessor(rand.get(), 600))
                 .build();
@@ -50,29 +54,37 @@ public class TestConsistency {
                 params.testEvaluator(),
                 params.scoreLogger()
             ).train(5);
-            if (prevpop != null) {
-                Assertions.assertEquals(prevpop.toString(), currentPop.toString());
-            }
-            prevpop = currentPop;
+            previousPopulation.ifPresent(
+                    prev -> Assertions.assertEquals(
+                        prev.toString(),
+                        currentPop.toString()
+            ));
+
+            previousPopulation = Optional.of(currentPop);
         }
     }
 
 
     @Test
+    @DisplayName("Check runs with the different seeds have "
+                 + "different final populations.")
     public void testInconsistency() {
-        Population<AssessedIndividual<
-                    Pair<Double, Double>, Double,
-                    SingleTreeIndividual<Pair<Double, Double>, Double>,
-                    SingleObjectiveFitness
-                >> prevpop = null;
-
+        final var previousRunFinalPopulation = new HashSet<>();
         for (int i = 0; i < 10; i++) {
             System.out.println("Run " + i);
             final SourceOfRandom rand = new SourceOfRandom(i);
-            System.out.println(rand.get().nextInt());
-            final var params = ParameterBuilder.<Pair<Double, Double>, Double>of()
-                .initializer(new DefaultInitialiser<>(rand.get(), primitiveSet, returnType))
-                .breeder(new DefaultBreeder<>(rand.get(), primitiveSet))
+            final var params = ParameterBuilder.<DataPoint<Double, Double>, Double>of()
+                .initializer(new DefaultInitialiser<>(
+                        rand.get(),
+                        primitiveSet,
+                        returnType,
+                        7
+                ))
+                .breeder(new DefaultBreeder<>(
+                        rand.get(),
+                        primitiveSet,
+                        10
+                ))
                 .testEvaluator(new DefaultAssessor(rand.get(), 10))
                 .trainEvaluator(new DefaultAssessor(rand.get(), 600))
                 .build();
@@ -84,10 +96,11 @@ public class TestConsistency {
                 params.testEvaluator(),
                 params.scoreLogger()
             ).train(5);
-            if (prevpop != null) {
-                Assertions.assertNotEquals(prevpop.toString(), currentPop.toString());
-            }
-            prevpop = currentPop;
+            Assertions.assertFalse(
+                    previousRunFinalPopulation.contains(currentPop),
+                    "Run "+i+"was already found in the population"
+            );
+            previousRunFinalPopulation.add(currentPop);
         }
     }
 }

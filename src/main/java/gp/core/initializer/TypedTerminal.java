@@ -1,5 +1,6 @@
 package gp.core.initializer;
 
+import com.google.common.reflect.TypeToken;
 import util.Cache;
 
 import java.util.function.Function;
@@ -15,7 +16,7 @@ import java.util.function.Function;
  * @param returnType The return type class
  */
 public record TypedTerminal<T, R>(
-        String name, Function<T, R> terminal, Class<R> returnType
+        String name, Function<T, R> terminal, TypeToken<R> returnType
 ) {
     /**
      * Creates a new typed terminal.
@@ -30,7 +31,7 @@ public record TypedTerminal<T, R>(
     public static <T, R> TypedTerminal<T, R> of(
             String name,
             Function<T, R> terminal,
-            Class<R> returnType
+            TypeToken<R> returnType
     ) {
         return new TypedTerminal<>(name, Cache.cacheFunction(terminal), returnType);
     }
@@ -48,7 +49,7 @@ public record TypedTerminal<T, R>(
     public static <T, R> TypedTerminal<T, R> nonCached(
             String name,
             final Function<T, R> terminal,
-            final Class<R> returnType
+            final TypeToken<R> returnType
     ) {
         return new TypedTerminal<>(name, terminal, returnType);
     }

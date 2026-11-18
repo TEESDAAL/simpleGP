@@ -17,7 +17,8 @@ public final class DistributionBuilder<E> {
     private double accumulatedProb = 0.0;
     private final ArrayList<ProbabilisticElement<E>> distribution = new ArrayList<>();
 
-    private DistributionBuilder() {}
+    private DistributionBuilder() {
+    }
 
     /**
      * Create an empty operatorDistribution builder.
@@ -37,7 +38,10 @@ public final class DistributionBuilder<E> {
      * @param <E>         The type of the elements in the operatorDistribution.
      * @return A operatorDistribution builder starting with the given element.
      */
-    public static <E> DistributionBuilder<E> startingWith(double probability, E element) {
+    public static <E> DistributionBuilder<E> startingWith(
+            double probability,
+            E element
+    ) {
         return DistributionBuilder.<E>empty()
                 .addElement(probability, element);
     }
@@ -59,14 +63,15 @@ public final class DistributionBuilder<E> {
      *
      * @param element The element to add to the operatorDistribution.
      * @return this builder.
-     * @throws IllegalArgumentException If the operatorDistribution would sum to > 1.0.
+     * @throws IllegalArgumentException If the operatorDistribution
+     *                                  sums to > 1.0.
      */
     public DistributionBuilder<E> addElement(ProbabilisticElement<E> element) {
-        Preconditions.assertTrue(
+        Preconditions.ensureTrue(
                 element.probability() >= 0,
                 "Cannot provide a negative probability"
         );
-        Preconditions.assertTrue(
+        Preconditions.ensureTrue(
                 this.accumulatedProb + element.probability() <= 1.0,
                 "Adding element would put the total probability above 1.0"
         );
@@ -82,10 +87,17 @@ public final class DistributionBuilder<E> {
      * @param probability The probability of the element.
      * @param element     The element to add to the operatorDistribution.
      * @return this builder.
-     * @throws IllegalArgumentException If the operatorDistribution would sum to > 1.0.
+     * @throws IllegalArgumentException If the operatorDistribution
+     *                                  sums to > 1.0.
      */
-    public DistributionBuilder<E> addElement(double probability, E element) {
-        return this.addElement(ProbabilisticElement.of(probability, element));
+    public DistributionBuilder<E> addElement(
+            double probability,
+            E element
+    ) {
+        return this.addElement(ProbabilisticElement.of(
+                probability,
+                element
+        ));
     }
 
     /**
@@ -96,7 +108,7 @@ public final class DistributionBuilder<E> {
      * @throws IllegalArgumentException If a default element has already been added.
      */
     public DistributionBuilder<E> addDefault(E element) {
-        Preconditions.assertTrue(
+        Preconditions.ensureTrue(
                 this.defaultElement == null,
                 "Each operatorDistribution can only have one default element"
         );
@@ -122,9 +134,11 @@ public final class DistributionBuilder<E> {
      * @throws IllegalStateException If the operatorDistribution does not sum to 1.0.
      */
     public List<ProbabilisticElement<E>> toList() {
-        Preconditions.assertTrue(
-                this.accumulatedProb == 1.0 || this.defaultElement != null,
-                "Tried to construct a probability operatorDistribution which doesn't sum to one."
+        Preconditions.ensureTrue(
+                this.accumulatedProb == 1.0
+                || this.defaultElement != null,
+                "Tried to construct a probability operator "
+                + "distribution which doesn't sum to one."
         );
 
         return Stream.concat(

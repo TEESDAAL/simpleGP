@@ -1,5 +1,6 @@
 package gp.core.initializer;
 
+import com.google.common.reflect.TypeToken;
 import util.Preconditions;
 
 import java.util.Map;
@@ -20,7 +21,7 @@ import java.util.function.Supplier;
 public record EphemeralConstant<R>(
         Function<R, String> namingFunction,
         Supplier<R> constantCreator,
-        Class<R> returnType
+        TypeToken<R> returnType
 ) {
 
     /**
@@ -35,7 +36,7 @@ public record EphemeralConstant<R>(
      * @throws NullPointerException if any of the parameters are null.
      */
     public EphemeralConstant {
-        Preconditions.allNonNull(Map.of(
+        Preconditions.ensureAllNonNull(Map.of(
                 "namingFunction", namingFunction,
                 "constantCreator", constantCreator,
                 "returnType", returnType
@@ -51,7 +52,7 @@ public record EphemeralConstant<R>(
      * @return A new EphemeralConstant.
      */
     public static <R> EphemeralConstant<R> of(
-            Supplier<R> constantCreator, Class<R> returnType
+            Supplier<R> constantCreator, TypeToken<R> returnType
     ) {
         return EphemeralConstant.of(R::toString, constantCreator, returnType);
     }
@@ -65,10 +66,10 @@ public record EphemeralConstant<R>(
      * @param <R>             The constant type.
      * @return A new EphemeralConstant.
      */
-    static <R> EphemeralConstant<R> of(
+    public static <R> EphemeralConstant<R> of(
             Function<R, String> namingFunction,
             Supplier<R> constantCreator,
-            Class<R> returnType
+            TypeToken<R> returnType
     ) {
         return new EphemeralConstant<>(namingFunction, constantCreator, returnType);
     }

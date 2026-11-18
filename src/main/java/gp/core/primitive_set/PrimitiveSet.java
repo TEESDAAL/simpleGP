@@ -1,8 +1,9 @@
 package gp.core.primitive_set;
 
+import com.google.common.reflect.TypeToken;
 import gp.core.initializer.EphemeralConstant;
 import gp.core.initializer.TypedTerminal;
-import gp.impl.individual.testTree.TrinaryNode;
+import gp.impl.individual.tree.NamedNodeFunction;
 
 import java.util.Arrays;
 import java.util.List;
@@ -25,7 +26,7 @@ public interface PrimitiveSet<T> {
     static <T> PrimitiveSet<T> of(
             List<TypedTerminal<T, ?>> terminals,
             List<EphemeralConstant<?>> ephemeralConstants,
-            List<TrinaryNode.NamedNodeFunction<?, ?>> nonTerminals
+            List<NamedNodeFunction<?, ?>> nonTerminals
     ) {
         return new PrimitiveSetImpl<>(terminals, ephemeralConstants, nonTerminals);
     }
@@ -42,29 +43,29 @@ public interface PrimitiveSet<T> {
     /**
      * @return the list of nonTerminals.
      */
-    List<TrinaryNode.NamedNodeFunction<?, ?>> nonTerminals();
+    List<NamedNodeFunction<?, ?>> nonTerminals();
 
     /**
      * Return an array of all the terminals that return a value
      * that can be assigned to a given type (are that type or a subtype).
-     * Note: All terminals will be returned if you pass in {@code Class<Object>}.
+     * Note: All terminals will be returned if you pass in {@code TypeToken<Object>}.
      *
      * @param returnType The return type we want to filter by.
      * @param <R>        The desired return type.
      * @return An array of valid terminals
      */
-    <R> TypedTerminal<T, R>[] terminalsOfType(Class<R> returnType);
+    <R> TypedTerminal<T, R>[] terminalsOfType(TypeToken<R> returnType);
 
     /**
      * Return an array of all the non-terminals that return a value
      * that can be assigned to a given type (are that type or a subtype).
-     * Note: All non-terminals will be returned if you pass in {@code Class<Object>}.
+     * Note: All non-terminals will be returned if you pass in {@code TypeToken<Object>}.
      *
      * @param returnType The return type we want to filter by.
      * @param <R>        The desired return type.
      * @return An array of valid non-terminals.
      */
-    <R> TrinaryNode.NamedNodeFunction<R, ?>[] validNonTerminals(Class<R> returnType);
+    <R> NamedNodeFunction<R, ?>[] validNonTerminals(TypeToken<R> returnType);
 
     /**
      * @return the number of terminals in this set.
@@ -79,21 +80,28 @@ public interface PrimitiveSet<T> {
     default int numNonTerminals() {
         return nonTerminals().size();
     }
+
+    /**
+     * @return the number of total terminals and non-terminals.
+     */
+    default int size() {
+        return this.numTerminals() + this.numNonTerminals();
+    }
 }
 
 @SuppressWarnings({"rawtypes", "unchecked"})
 final class PrimitiveSetImpl<T> implements PrimitiveSet<T> {
     private final TypedTerminal<T, ?>[] terminals;
-    private final TrinaryNode.NamedNodeFunction<?, ?>[] nonTerminals;
+    private final NamedNodeFunction<?, ?>[] nonTerminals;
     private final EphemeralConstant<?>[] ephemeralConstants;
 
-    private final Map<Class<?>, TrinaryNode.NamedNodeFunction[]> nonterminalMap =
+    private final Map<TypeToken<?>, NamedNodeFunction[]> nonterminalMap =
             new ConcurrentHashMap<>();
 
     PrimitiveSetImpl(
             List<TypedTerminal<T, ?>> terminals,
             List<EphemeralConstant<?>> ephemeralConstants,
-            List<TrinaryNode.NamedNodeFunction<?, ?>> nonTerminals
+            List<NamedNodeFunction<?, ?>> nonTerminals
     ) {
         assert terminals.stream().noneMatch(Objects::isNull)
                 : "terminals cannot be null";
@@ -103,39 +111,36 @@ final class PrimitiveSetImpl<T> implements PrimitiveSet<T> {
                 : "non-terminals cannot be null";
 
         this.terminals = terminals.toArray(TypedTerminal[]::new);
-        this.nonTerminals = nonTerminals.toArray(TrinaryNode.NamedNodeFunction<?, ?>[]::new);
+        this.nonTerminals = nonTerminals.toArray(NamedNodeFunction<?, ?>[]::new);
         this.ephemeralConstants = ephemeralConstants.toArray(EphemeralConstant[]::new);
     }
 
     @Override
-    public <R> TypedTerminal<T, R>[] terminalsOfType(Class<R> returnType) {
+    public <R> TypedTerminal<T, R>[] terminalsOfType(TypeToken<R> returnType) {
         return Stream.concat(
                         Arrays.stream(ephemeralConstants)
-                                .filter(t -> returnType
-                                        .isAssignableFrom(t.returnType())
+                                .filter(t -> t.returnType()
+                                        .isSubtypeOf(returnType)
                                 )
                                 .map(EphemeralConstant::<T>instantiate),
                         Arrays.stream(terminals)
-                                .filter(term -> returnType
-                                        .isAssignableFrom(term.returnType())
+                                .filter(term -> term.returnType()
+                                        .isSubtypeOf(returnType)
                                 )
                 ).map(term -> (TypedTerminal<T, R>) term)
                 .toArray(TypedTerminal[]::new);
     }
 
     @Override
-    public <R> TrinaryNode.NamedNodeFunction<R, ?>[] validNonTerminals(
-            final Class<R> returnType
+    public <R> NamedNodeFunction<R, ?>[] validNonTerminals(
+            final TypeToken<R> returnType
     ) {
-        return nonterminalMap.computeIfAbsent(
-                Objects.requireNonNull(returnType, "Given return type cannot be null"),
-                t -> Arrays.stream(nonTerminals)
-                        .filter(term -> t.isAssignableFrom(
-                                term.function().returnType()
-                        ))
-                        .map(term -> (TrinaryNode.NamedNodeFunction<R, ?>) term)
-                        .toArray(TrinaryNode.NamedNodeFunction[]::new)
-        );
+        return Arrays.stream(nonTerminals)
+                .filter(nonTerm -> nonTerm.function().returnType().isSubtypeOf(
+                        returnType
+                ))
+                .map(term -> (NamedNodeFunction<R, ?>) term)
+                .toArray(NamedNodeFunction[]::new);
     }
 
     @Override
@@ -144,7 +149,7 @@ final class PrimitiveSetImpl<T> implements PrimitiveSet<T> {
     }
 
     @Override
-    public List<TrinaryNode.NamedNodeFunction<?, ?>> nonTerminals() {
+    public List<NamedNodeFunction<?, ?>> nonTerminals() {
         return List.of(nonTerminals);
     }
 
