@@ -1,8 +1,7 @@
 # SimpleGP
 SimpleGP is a genetic programming library written in Java.
 
-It aims to achieve rich type safety avoiding uncertainty and runtime errors as much as possible.
-Currently the library is bogged down by an overuse of generics to achieve type guarantees, hopefully this improves in the future.
+It aims to achieve rich type safety allowing the library to avoid uncertainty and runtime errors as much as possible.
 
 It aims to be simple to use, enabling easy configuration and extension. It also aims to allow for "easy" parallelization.
 
@@ -41,7 +40,11 @@ Overall errors naturally come up in, especially in stochastic systems, so it is 
   - A method can declare that it will throw `throws ...`
     - I consider this mostly an anti-pattern as to resolve this people will have to perform try-catches, which are syntactically cumbersome and can break normal control-flow.
   - This being said not all failure cases need to be explicit, most preconditions may do not require this pattern, i.e. non-null. Only if the error case is surprising or having tools to handle it well would improve code usability is this important.
-- Static constants should be in SHOUTING_SNAKE_CASE.
+- All constants should be in SHOUTING_SNAKE_CASE.
 - In general API's should be kept as simple and minimal as possible.
   - This often results in restricting user power/options, this often a good thing.
-  - When possible things should be final/static/private/immutable, unless there are good reasons why they shouldn't be
+  - When possible things should be final/static/private/immutable, unless there are good reasons why they shouldn't be.
+- Coding patterns should be consistent
+- Static mutable state is the devil, all static state should be final & immutable.
+  - If this is not possible it should be locked down
+- Switch statements should have a consistent ordering.

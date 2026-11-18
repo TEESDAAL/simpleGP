@@ -27,7 +27,7 @@ public class TestConsistency {
     final TypeToken<Double> returnType = new TypeToken<>() {};
 
     @Test
-    @DisplayName("Runs with the same seed should always produce the same result")
+    @DisplayName("Runs with the same seed should always produce the same result.")
     public void testConsistency() {
         var previousPopulation = Optional.empty();
 
