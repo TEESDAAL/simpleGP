@@ -12,7 +12,7 @@ public final class SingleTreeCrossover<T, Out> extends Crossover<
         SingleTreeIndividual<T, Out>,
         SingleTreeIndividual<T, Out>,
         SingleTreeCrossover<T, Out>
-> {
+> implements SimpleGeneticOperator<SingleTreeIndividual<T, Out>> {
 
     public SingleTreeCrossover(
             RandomSource random,

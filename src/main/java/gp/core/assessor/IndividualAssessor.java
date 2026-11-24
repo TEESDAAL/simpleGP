@@ -21,12 +21,12 @@ public interface IndividualAssessor<
         F extends Fitness<F>
 > extends Assessor<T, R, I, F>, Parallelizeable {
     /**
-     * Evaluates a single individual.
+     * Assess a single individual.
      *
      * @param individual The individual to evaluate
      * @return The evaluated individual with fitness
      */
-    F evaluate(I individual);
+    F assessIndividual(I individual);
 
     @Override
     default Population<AssessedIndividual<T, R, I, F>> assess(
@@ -35,7 +35,7 @@ public interface IndividualAssessor<
         return Population.of(
                 this.parallelize(
                         population.individuals().stream(),
-                        i -> AssessedIndividual.of(i, evaluate(i))
+                        i -> AssessedIndividual.of(i, assessIndividual(i))
                 ).toList()
         );
     }

@@ -443,21 +443,16 @@ public class MersenneTwisterFast implements Serializable, RandomSource {
     public boolean nextBoolean(double probability) {
         int y;
         int z;
-        switch (probability) {
-            case double v when v > 1.0 ->
-                    throw new IllegalArgumentException(
-                            "Probability must be between 0.0 and 1.0 inclusive.");
-            case double v when v > 1.0 ->
-                    throw new IllegalArgumentException(
-                            "Probability must be between 0.0 and 1.0 inclusive.");
-            case 0.0 -> {
-                return false;
-            }
-            case 1.0 -> {
-                return true;
-            }
-            default -> {
-            }
+        if (0.0 > probability || probability > 1.0) {
+            throw new IllegalArgumentException(
+                            "Probability must be between 0.0 and 1.0 inclusive."
+            );
+        }
+        if (probability == 0.0) {
+            return false;
+        }
+        if (probability == 1.0) {
+            return true;
         }
 
         if (mti >= N) {

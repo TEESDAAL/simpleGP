@@ -51,7 +51,7 @@ public record SingleObjectiveAssessor<T, R, I extends Individual<T, R>>(
      * @return the evaluated fitness
      */
     @Override
-    public SingleObjectiveFitness evaluate(I individual) {
+    public SingleObjectiveFitness assessIndividual(I individual) {
         return evaluator.apply(individual);
     }
 }

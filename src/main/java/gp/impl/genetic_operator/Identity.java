@@ -4,14 +4,24 @@ import gp.core.individual.Individual;
 import gp.impl.individual.lineage.Lineage;
 import util.sequence.impls.Solo;
 
+import java.util.function.BiFunction;
+
 public abstract class Identity<
-        T, R,
-        I extends Individual<T, R>
+        I extends Individual<?, ?>
 > extends UnaryGeneticOperator<
-        T, R,
         I, I, I, I,
-        Identity<T, R, I>
-> {
+        Identity<I>
+> implements SimpleGeneticOperator<I> {
+    public static <I extends Individual<?, ?>> Identity<I> of(
+            BiFunction<I, Lineage, I> wrapper
+    ) {
+        return new Identity<>() {
+            @Override
+            protected I wrap(I parent, Lineage lineage) {
+                return wrapper.apply(parent, lineage);
+            }
+        };
+    }
     @Override
     protected final Solo<I> produceUntracked(I parent) {
         return Solo.of(parent);

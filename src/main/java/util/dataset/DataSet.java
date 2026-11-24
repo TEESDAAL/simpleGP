@@ -1,11 +1,13 @@
-package util;
+package util.dataset;
 
+import util.DataPoint;
+import util.Mutable;
+import util.Preconditions;
 import util.random.RandomSource;
 import util.stream_util.StreamZipper;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.function.BiFunction;
@@ -122,6 +124,49 @@ public interface DataSet<X, Y> extends Iterable<DataPoint<X, Y>> {
         );
     }
 
+    default TrainTestSplit<DataSet<X, Y>> testTrainSplit(
+            RandomSource random,
+            double trainingPercentage,
+            double testPercentage
+    ) {
+        Preconditions.ensureTrue(
+                trainingPercentage + testPercentage == 1.0,
+                "Split percents must add up to 1.0, currently "
+                +trainingPercentage + testPercentage
+        );
+        final List<DataSet<X, Y>> split = this.randomSplit(random, trainingPercentage);
+        assert split.size() == 2;
+        return new TrainTestSplit<>(
+                split.getFirst(),
+                split.getLast()
+        );
+    }
+
+    default TrainValidationTestSplit<DataSet<X, Y>> trainValidationTestSplit(
+            RandomSource random,
+            double trainingPercentage,
+            double validationPercentage,
+            double testPercentage
+    ) {
+        Preconditions.ensureTrue(
+                trainingPercentage + testPercentage + validationPercentage == 1.0,
+                "Split percents must add up to 1.0, currently "
+                + trainingPercentage + testPercentage + validationPercentage
+        );
+        final List<DataSet<X, Y>> split = this.randomSplit(
+                random,
+                trainingPercentage,
+                validationPercentage
+        );
+
+        assert split.size() == 3;
+        return new TrainValidationTestSplit<>(
+                split.getFirst(),
+                split.get(1),
+                split.getLast()
+        );
+    }
+
     default List<DataSet<X, Y>> randomSplit(
             RandomSource random,
             int... splitSizes
@@ -148,25 +193,22 @@ public interface DataSet<X, Y> extends Iterable<DataPoint<X, Y>> {
                 Collectors.toCollection(ArrayList::new)
         );
         random.shuffleInPlace(indices);
-        final int start = 0;
+        final Mutable<Integer> start = Mutable.of(0);
 
-        final List<DataSet<X, Y>> data = new ArrayList<>();
-        for (final int size : IntStream.concat(
-                Arrays.stream(splitSizes),
-                IntStream.of(this.size() - Arrays.stream(splitSizes).sum())
-        ).toArray()) {
-            data.add(
-                    DataSet.of(
-                            this.data().subList(start, start + size)
-                    )
-            );
-        }
-
-        return Collections.unmodifiableList(data);
+        return IntStream.concat(
+                        Arrays.stream(splitSizes),
+                        IntStream.of(this.size() - Arrays.stream(splitSizes).sum())
+                )
+                .mapToObj(size -> indices.subList(
+                        start.get(),
+                        start.update(s -> s + size).get()
+                ))
+                .map(splits -> splits.stream().map(i -> data().get(i)))
+                .map(stream -> DataSet.of(stream.toList()))
+                .toList();
     }
 }
 
 record DataSetImpl<X, Y>(
         List<DataPoint<X, Y>> data
-) implements DataSet<X, Y> {
-}
+) implements DataSet<X, Y> {}

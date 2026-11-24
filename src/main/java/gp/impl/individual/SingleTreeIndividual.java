@@ -6,7 +6,6 @@ import gp.impl.individual.tree.Node;
 import util.operator.Operator;
 import util.sequence.Sequence;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -124,49 +123,4 @@ public interface SingleTreeIndividual<T, Out> extends Individual<T, Out> {
     default Out evaluate(final T terminals) {
         return this.tree().evaluate(terminals);
     }
-
-    /**
-     * Creates an operator that works on single tree individuals by wrapping
-     * a node operator.
-     *
-     * @param <T>          The terminal type
-     * @param <Out>        The output type
-     * @param nodeOperator The operator that works on nodes
-     * @return An operator that works on single tree individuals
-     */
-    static <T, Out> Operator<
-            SingleTreeIndividual<T, Out>,
-            Sequence<SingleTreeIndividual<T, Out>>
-    > operator(
-            Operator<
-                    Node<T, Out, ?>,
-                    Sequence<Node<T, Out, ?>>
-            > nodeOperator
-    ) {
-        return new Operator<>() {
-            @Override
-            public Sequence<SingleTreeIndividual<T, Out>> produce(
-                    final List<SingleTreeIndividual<T, Out>> parents
-            ) {
-                final List<Node<T, Out, ?>> trees = new ArrayList<>(
-                        parents.size()
-                );
-
-                for (final SingleTreeIndividual<T, Out> parent : parents) {
-                    trees.add(parent.tree());
-                }
-
-                return nodeOperator.produce(trees)
-                        .map(n -> SingleTreeIndividual.of(
-                                n, parents, this
-                        ));
-            }
-
-            @Override
-            public int arity() {
-                return nodeOperator.arity();
-            }
-        };
-    }
 }
-

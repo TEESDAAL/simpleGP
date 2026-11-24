@@ -46,9 +46,9 @@ public final class QuaternaryNode<T, A, B, C, D, R> implements NonTerminal<
                     + right.size()
                     + 1;
         this.depth = Math.max(
-                left.size(), Math.max(
-                        middleLeft.size(),
-                        Math.max(middleRight.size(), right.size())
+                left.depth(), Math.max(
+                        middleLeft.depth(),
+                        Math.max(middleRight.depth(), right.depth())
                 )
         ) + 1;
     }

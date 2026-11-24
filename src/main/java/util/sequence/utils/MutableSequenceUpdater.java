@@ -46,6 +46,6 @@ class MutableSequenceUpdater<
     @SuppressWarnings("unchecked")
     @Override
     public Seq applyUpdates() {
-        return (Seq) sequence.enumeratedMap((i, _) -> inner.get(i));
+        return (Seq) sequence.enumerate((i, _) -> inner.get(i));
     }
 }

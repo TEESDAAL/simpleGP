@@ -1,13 +1,7 @@
 package util.sequence;
 
-import util.sequence.impls.Decet;
 import util.sequence.impls.Duo;
-import util.sequence.impls.Nonet;
-import util.sequence.impls.Octet;
 import util.sequence.impls.Quartet;
-import util.sequence.impls.Quintet;
-import util.sequence.impls.Septet;
-import util.sequence.impls.Sextet;
 import util.sequence.impls.Solo;
 import util.sequence.impls.Trio;
 import util.sequence.utils.EnumeratedConsumer;
@@ -16,6 +10,7 @@ import util.sequence.utils.EnumeratedFunction;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -42,118 +37,118 @@ public interface Sequence<E> extends Iterable<E> {
         return Quartet.of(first, second, third, fourth);
     }
 
-    static <E> Quintet<E> of(
-            E first,
-            E second,
-            E third,
-            E fourth,
-            E fifth
-    ) {
-        return Quintet.of(first, second, third, fourth, fifth);
-    }
-
-    static <E> Sextet<E> of(
-            E first,
-            E second,
-            E third,
-            E fourth,
-            E fifth,
-            E sixth
-    ) {
-        return Sextet.of(first, second, third, fourth, fifth, sixth);
-    }
-
-    static <E> Septet<E> of(
-            E first,
-            E second,
-            E third,
-            E fourth,
-            E fifth,
-            E sixth,
-            E seventh
-    ) {
-        return Septet.of(
-                first,
-                second,
-                third,
-                fourth,
-                fifth,
-                sixth,
-                seventh
-        );
-    }
-
-    static <E> Octet<E> of(
-            E first,
-            E second,
-            E third,
-            E fourth,
-            E fifth,
-            E sixth,
-            E seventh,
-            E eighth
-    ) {
-        return Octet.of(
-                first,
-                second,
-                third,
-                fourth,
-                fifth,
-                sixth,
-                seventh,
-                eighth
-        );
-    }
-
-    static <E> Nonet<E> of(
-            E first,
-            E second,
-            E third,
-            E fourth,
-            E fifth,
-            E sixth,
-            E seventh,
-            E eighth,
-            E ninth
-    ) {
-        return Nonet.of(
-                first,
-                second,
-                third,
-                fourth,
-                fifth,
-                sixth,
-                seventh,
-                eighth,
-                ninth
-        );
-    }
-
-    static <E> Decet<E> of(
-            E first,
-            E second,
-            E third,
-            E fourth,
-            E fifth,
-            E sixth,
-            E seventh,
-            E eighth,
-            E ninth,
-            E tenth
-    ) {
-        return Decet.of(
-                first,
-                second,
-                third,
-                fourth,
-                fifth,
-                sixth,
-                seventh,
-                eighth,
-                ninth,
-                tenth
-        );
-    }
+//    static <E> Quintet<E> of(
+//            E first,
+//            E second,
+//            E third,
+//            E fourth,
+//            E fifth
+//    ) {
+//        return Quintet.of(first, second, third, fourth, fifth);
+//    }
+//
+//    static <E> Sextet<E> of(
+//            E first,
+//            E second,
+//            E third,
+//            E fourth,
+//            E fifth,
+//            E sixth
+//    ) {
+//        return Sextet.of(first, second, third, fourth, fifth, sixth);
+//    }
+//
+//    static <E> Septet<E> of(
+//            E first,
+//            E second,
+//            E third,
+//            E fourth,
+//            E fifth,
+//            E sixth,
+//            E seventh
+//    ) {
+//        return Septet.of(
+//                first,
+//                second,
+//                third,
+//                fourth,
+//                fifth,
+//                sixth,
+//                seventh
+//        );
+//    }
+//
+//    static <E> Octet<E> of(
+//            E first,
+//            E second,
+//            E third,
+//            E fourth,
+//            E fifth,
+//            E sixth,
+//            E seventh,
+//            E eighth
+//    ) {
+//        return Octet.of(
+//                first,
+//                second,
+//                third,
+//                fourth,
+//                fifth,
+//                sixth,
+//                seventh,
+//                eighth
+//        );
+//    }
+//
+//    static <E> Nonet<E> of(
+//            E first,
+//            E second,
+//            E third,
+//            E fourth,
+//            E fifth,
+//            E sixth,
+//            E seventh,
+//            E eighth,
+//            E ninth
+//    ) {
+//        return Nonet.of(
+//                first,
+//                second,
+//                third,
+//                fourth,
+//                fifth,
+//                sixth,
+//                seventh,
+//                eighth,
+//                ninth
+//        );
+//    }
+//
+//    static <E> Decet<E> of(
+//            E first,
+//            E second,
+//            E third,
+//            E fourth,
+//            E fifth,
+//            E sixth,
+//            E seventh,
+//            E eighth,
+//            E ninth,
+//            E tenth
+//    ) {
+//        return Decet.of(
+//                first,
+//                second,
+//                third,
+//                fourth,
+//                fifth,
+//                sixth,
+//                seventh,
+//                eighth,
+//                ninth,
+//                tenth
+//        );
+//    }
 
     /**
      * @return This sequence as a list.
@@ -177,7 +172,7 @@ public interface Sequence<E> extends Iterable<E> {
      *
      * @param consumer the Consumer to run over all elements.
      */
-    void enumerate(EnumeratedConsumer<? super E> consumer);
+    void forEachEnumerated(EnumeratedConsumer<? super E> consumer);
 
     /**
      * Maps this sequence using the mapper.
@@ -197,7 +192,7 @@ public interface Sequence<E> extends Iterable<E> {
      * @param <T>    The type of the returned sequence.
      * @return The new sequence produced by the mapper.
      */
-    <T> Sequence<T> enumeratedMap(EnumeratedFunction<E, T> mapper);
+    <T> Sequence<T> enumerate(EnumeratedFunction<E, T> mapper);
 
     Optional<E> get(int index);
 
@@ -224,5 +219,6 @@ public interface Sequence<E> extends Iterable<E> {
             }
         };
     }
-}
 
+    <R> R fold(R identity, BiFunction<R, E, R> accumulator);
+}

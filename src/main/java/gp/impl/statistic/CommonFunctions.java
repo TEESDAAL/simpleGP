@@ -11,13 +11,13 @@ import java.util.function.Function;
 /**
  * Common collection-to-double aggregations.
  */
-public enum CommonFunctions implements CollectToDouble<Double> {
+public enum CommonFunctions implements CollectToDouble<Number> {
     /**
      * Mean aggregation.
      */
     MEAN {
         @Override
-        public double applyAsDouble(Collection<Double> numbers) {
+        public double applyAsDouble(Collection<Number> numbers) {
             return mean(numbers);
         }
     },
@@ -26,7 +26,7 @@ public enum CommonFunctions implements CollectToDouble<Double> {
      */
     STD {
         @Override
-        public double applyAsDouble(Collection<Double> numbers) {
+        public double applyAsDouble(Collection<Number> numbers) {
             return std(numbers);
         }
     },
@@ -35,7 +35,7 @@ public enum CommonFunctions implements CollectToDouble<Double> {
      */
     MEDIAN {
         @Override
-        public double applyAsDouble(Collection<Double> numbers) {
+        public double applyAsDouble(Collection<Number> numbers) {
             return median(numbers);
         }
     },
@@ -44,8 +44,8 @@ public enum CommonFunctions implements CollectToDouble<Double> {
      */
     MODE {
         @Override
-        public double applyAsDouble(Collection<Double> numbers) {
-            return mode(numbers);
+        public double applyAsDouble(Collection<Number> numbers) {
+            return mode(numbers).doubleValue();
         }
     };
 
@@ -59,7 +59,9 @@ public enum CommonFunctions implements CollectToDouble<Double> {
         return numbers.stream()
                 .mapToDouble(Number::doubleValue)
                 .average()
-                .orElse(0.0);
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Cannot take the average of an empty collection"
+                ));
     }
 
     /**
@@ -68,7 +70,7 @@ public enum CommonFunctions implements CollectToDouble<Double> {
      * @param numbers the numbers to measure
      * @return the standard deviation
      */
-    public static double std(Collection<? extends Number> numbers) {
+    public static double std(Collection<Number> numbers) {
         final double average = mean(numbers);
         return Math.sqrt(
                 numbers.stream()
@@ -139,7 +141,7 @@ public enum CommonFunctions implements CollectToDouble<Double> {
      * @param <I>       the population item type
      * @return a statistic that applies this aggregation
      */
-    public <I> Statistic<I, Double> toStatistic(Function<I, Double> converter) {
+    public <I> Statistic<I, Double> toStatistic(Function<I, Number> converter) {
         return population -> this.apply(population.stream().map(converter).toList());
     }
 }

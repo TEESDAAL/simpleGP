@@ -51,7 +51,7 @@ public record MultiObjectiveAssessor<T, R, I extends Individual<T, R>>(
      * @return the evaluated fitness
      */
     @Override
-    public DefaultMultiObjectiveFitness evaluate(final I individual) {
+    public DefaultMultiObjectiveFitness assessIndividual(final I individual) {
         return evaluator.apply(individual);
     }
 }

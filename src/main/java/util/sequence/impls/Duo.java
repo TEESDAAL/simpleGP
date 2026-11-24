@@ -21,7 +21,7 @@ public interface Duo<E> extends Sequence<E> {
     @Override
     <T> Duo<T> map(Function<E, T> mapper);
     @Override
-    <T> Duo<T> enumeratedMap(EnumeratedFunction<E, T> mapper);
+    <T> Duo<T> enumerate(EnumeratedFunction<E, T> mapper);
 
     <T> Duo<T> map(
             BiFunction<E, E, T> firstMapper,
@@ -51,7 +51,7 @@ record DuoImpl<E>(E first, E second) implements Duo<E> {
     }
 
     @Override
-    public void enumerate(EnumeratedConsumer<? super E> consumer) {
+    public void forEachEnumerated(EnumeratedConsumer<? super E> consumer) {
         consumer.accept(0, first);
         consumer.accept(1, second);
     }
@@ -66,7 +66,7 @@ record DuoImpl<E>(E first, E second) implements Duo<E> {
     }
 
     @Override
-    public <T> Duo<T> enumeratedMap(EnumeratedFunction<E, T> mapper) {
+    public <T> Duo<T> enumerate(EnumeratedFunction<E, T> mapper) {
         return new DuoImpl<>(
                 mapper.apply(0, first),
                 mapper.apply(1, second)
@@ -116,5 +116,9 @@ record DuoImpl<E>(E first, E second) implements Duo<E> {
     public int size() {
         return 2;
     }
-}
 
+    @Override
+    public <R> R fold(R identity, BiFunction<R, E, R> accumulator) {
+        return accumulator.apply(accumulator.apply(identity, first), second);
+    }
+}

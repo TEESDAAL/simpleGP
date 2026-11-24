@@ -32,16 +32,14 @@ public abstract class SubtreeMutation<
         P extends Individual<T, Out>,
         I extends Individual<T, Out>,
         Self extends SubtreeMutation<T, Out, P, I, Self>
-        > extends UnaryGeneticOperator<
-        T, Out,
+> extends UnaryGeneticOperator<
         P,
         Node<T, Out, ?>,
         Node<T, Out, ?>,
         I,
         Self
-        > {
-    private static final Logger LOGGER = LoggerFactory.getLogger(
-            SubtreeMutation.class);
+> {
+    private static final Logger LOGGER = LoggerFactory.getLogger(SubtreeMutation.class);
     private final RandomSource random;
     private final PrimitiveSet<T> primitiveSet;
     private final int depthLimit;

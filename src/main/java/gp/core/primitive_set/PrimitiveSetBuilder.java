@@ -98,6 +98,7 @@ public interface PrimitiveSetBuilder<T, Self extends PrimitiveSetBuilder<T, Self
         return this.addTerminal(TypedTerminal.of(name, terminal, returnType));
     }
 
+
     /**
      * Adds a non-cached terminal to the terminal set. Must be unique.
      *

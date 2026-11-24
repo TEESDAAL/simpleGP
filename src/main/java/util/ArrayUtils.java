@@ -145,7 +145,7 @@ public enum ArrayUtils {;
             exchange a[j] and a[i]
          */
         for (int i = elements.length - 1; i >= 1; i--) {
-            final int j = random.nextInt(0, i);
+            final int j = random.nextInt(0, i + 1);
             ArrayUtils.swap(elements, i, j);
         }
     }

@@ -3,8 +3,7 @@ package gp.impl.genetic_operator.crossover;
 import gp.impl.individual.tree.Node;
 import gp.impl.individual.tree.NonTerminal;
 import gp.impl.individual.tree.Terminal;
-
-import static gp.impl.genetic_operator.crossover.Crossover.boolToInt;
+import gp.impl.individual.tree.tree_utils.Context;
 
 @SuppressWarnings("unchecked")
 public enum CommonNodeCounts {;
@@ -12,7 +11,7 @@ public enum CommonNodeCounts {;
             new ValidNodeCounter<>() {
         @Override
         public int numValidNodes(
-                int depthInParent,
+                Context<Object> context,
                 Node<Object, ?, ?> node
         ) {
             return node.size();
@@ -20,7 +19,7 @@ public enum CommonNodeCounts {;
 
         @Override
         public boolean isValidNode(
-                int depthInParent,
+                Context<Object> context,
                 Node<Object, ?, ?> node
         ) {
             return true;
@@ -31,7 +30,7 @@ public enum CommonNodeCounts {;
             new ValidNodeCounter<>() {
         @Override
         public int numValidNodes(
-                int depthInParent,
+                Context<Object> context,
                 Node<Object, ?, ?> node
         ) {
             return node.size() - node.numTerminals();
@@ -39,7 +38,7 @@ public enum CommonNodeCounts {;
 
         @Override
         public boolean isValidNode(
-                int depthInParent,
+                Context<Object> context,
                 Node<Object, ?, ?> node
         ) {
             return switch (node) {
@@ -52,7 +51,7 @@ public enum CommonNodeCounts {;
     private static final ValidNodeCounter<?> ONLY_TERMINALS = new ValidNodeCounter<>() {
         @Override
         public int numValidNodes(
-                int depthInParent,
+                Context<Object> context,
                 Node<Object, ?, ?> node
         ) {
             return node.numTerminals();
@@ -60,7 +59,7 @@ public enum CommonNodeCounts {;
 
         @Override
         public boolean isValidNode(
-                int depthInParent,
+                Context<Object> context,
                 Node<Object, ?, ?> node
         ) {
             return switch (node) {
@@ -70,25 +69,24 @@ public enum CommonNodeCounts {;
         }
     };
 
-    private static final ValidNodeCounter<?> EXCLUDE_ROOT =
-            new ValidNodeCounter<>() {
+    private static final ValidNodeCounter<?> EXCLUDE_ROOT = new ValidNodeCounter<>() {
         @Override
         public int numValidNodes(
-                int depthInParent,
+                Context<Object> context,
                 Node<Object, ?, ?> node
         ) {
-            return node.size() - boolToInt(depthInParent == 0);
+            if (context.depthInTree() == 0) {
+                return node.size() - 1;
+            }
+            return node.size();
         }
 
         @Override
         public boolean isValidNode(
-                int depthInParent,
+                Context<Object> context,
                 Node<Object, ?, ?> node
         ) {
-            return switch (node) {
-                case Terminal<?, ?> _ -> true;
-                case NonTerminal<?, ?, ?> _ -> false;
-            };
+            return context.depthInTree() != 0;
         }
     };
 

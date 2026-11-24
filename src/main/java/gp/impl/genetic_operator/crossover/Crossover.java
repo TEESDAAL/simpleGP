@@ -6,9 +6,10 @@ import gp.impl.genetic_operator.BinaryGeneticOperator;
 import gp.impl.individual.tree.Node;
 import gp.impl.individual.tree.NonTerminal;
 import gp.impl.individual.tree.Terminal;
-import gp.impl.individual.tree.tree_utils.CommonVisitors;
+import gp.impl.individual.tree.tree_utils.Context;
 import gp.impl.individual.tree.tree_utils.Path;
 import gp.impl.individual.tree.tree_utils.Root;
+import gp.impl.individual.tree.tree_utils.TreeVisitor;
 import gp.impl.individual.tree.tree_utils.TreeVisitorUnknownReturnType;
 import gp.impl.individual.tree.tree_utils.Zipper;
 import org.slf4j.Logger;
@@ -36,7 +37,8 @@ public abstract class Crossover<
         Self
 > {
     private static final Logger LOGGER = LoggerFactory.getLogger(
-            Crossover.class);
+            Crossover.class
+    );
     private final int maxDepth;
     private final int maxTries;
     private final ValidNodeCounter<T> counter;
@@ -63,7 +65,7 @@ public abstract class Crossover<
     }
 
     public ValidNodeCounter<T> validNodeIdentifier() {
-        return CommonNodeCounts.allValid();
+        return counter;
     }
 
     @Override
@@ -137,58 +139,64 @@ public abstract class Crossover<
                 pathToFirstCrossoverPoint
         );
 
-        final int depthOfFirstNodeToRoot = pathToFirstCrossoverPoint.path().size();
-
         final Optional<PathToNode> secondCrossOverPoint = samplePathToRandomMutationPoint(
                 random,
                 parent2,
                 new ValidNodeCounter<>() {
-
                     @Override
                     public int numValidNodes(
-                            int depthToRoot,
+                            Context<T> context,
                             Node<T, ?, ?> node
                     ) {
-                        return countValidNodes(depthToRoot, node);
+                        return countValidNodes(context, node);
                     }
 
-                    private int countValidNodes(
-                            int depth,
-                            Node<T, ?, ?> node
+                    private <R> int countValidNodes(
+                            Context<T> context,
+                            Node<T, R, ?> node
                     ) {
-                        final int validNodesInChild = node.visit(
-                                        CommonVisitors.children())
-                                .stream()
-                                .flatMapToInt(
-                                        s -> s.stream().mapToInt(
-                                                child -> countValidNodes(
-                                                        depth + 1,
-                                                        child
-                                                )
-                                        )
-                                )
-                                .sum();
+                        return node.visit(new TreeVisitor<>() {
+                            @Override
+                            public Integer terminal(Terminal<T, R> term) {
+                                return boolToInt(isValidNode(context, node));
+                            }
 
-                        return boolToInt(isValidNode(depth, node))
-                               + validNodesInChild;
+                            @Override
+                            public Integer nonTerminal(NonTerminal<T, R, ?> nonTerm) {
+                                return boolToInt(isValidNode(context, node))
+                                       + nonTerm.children()
+                                               .enumerate((i, n) -> countValidNodes(
+                                                       new Path<>(nonTerm, i, context),
+                                                       n
+                                               ))
+                                               .fold(0, Integer::sum);
+                            }
+                        });
                     }
 
                     @Override
                     public boolean isValidNode(
-                            int depthInParent,
+                            Context<T> context,
                             Node<T, ?, ?> node
                     ) {
-                        final int depthOfLeftChild =
-                                node.depth() + depthOfFirstNodeToRoot;
+                        final int depthOfLeftChild = node.depth()
+                                                     + firstCrossoverPoint
+                                                             .context().depthInTree();
                         final int depthOfRightChild =
-                                firstCrossoverPoint.focus().depth() + depthInParent;
+                                firstCrossoverPoint.focus().depth()
+                                + context.depthInTree();
 
                         return validNodeCounter.isValidNode(
-                                depthInParent,
+                                context,
                                 node
                         ) && Crossover.isValidSwap(
                                 node,
-                                firstCrossoverPoint
+                                firstCrossoverPoint.focus(),
+                                firstCrossoverPoint.context()
+                        ) && Crossover.isValidSwap(
+                                firstCrossoverPoint.focus(),
+                                node,
+                                context
                         ) && depthOfLeftChild <= maxDepth
                           && depthOfRightChild <= maxDepth;
                     }
@@ -203,11 +211,13 @@ public abstract class Crossover<
 
     static <T> boolean isValidSwap(
             Node<T, ?, ?> node,
-            Zipper<T, ?> firstCrossoverPoint
+            Node<T, ?, ?> swapInto,
+            Context<T> context
     ) {
-        return switch (firstCrossoverPoint.context()) {
+        return switch (context) {
             case Root<T> _ -> node.returnType().isSubtypeOf(
-                    firstCrossoverPoint.focus().returnType());
+                    swapInto.returnType()
+            );
             case Path<T> p -> node.returnType().isSubtypeOf(
                     p.parent().inputTypes().getOrThrow(p.index())
             );
@@ -220,11 +230,11 @@ public abstract class Crossover<
             ValidNodeCounter<T> validNodeCounter
     ) {
         final int numValidNodes = validNodeCounter.numValidNodes(
-                0,
+                Context.root(),
                 parent
         );
         if (numValidNodes == 0) {
-            LOGGER.atWarn().addArgument(parent)
+            LOGGER.atDebug().addArgument(parent)
                     .addArgument(validNodeCounter)
                     .log(
                             "There are no valid nodes for crossover in the node :{}"
@@ -232,15 +242,10 @@ public abstract class Crossover<
                     );
             return Optional.empty();
         }
-        return recursivelySelectCrossoverPoint(
-                0,
-                random.nextInt(
-                        0,
-                        validNodeCounter.numValidNodes(
-                                0,
-                                parent
-                        )
-                ),
+
+        return recursivelyBuildPathToCrossoverPoint(
+                Context.root(),
+                random.nextInt(0, numValidNodes),
                 new ArrayList<>(),
                 parent,
                 validNodeCounter
@@ -248,23 +253,23 @@ public abstract class Crossover<
     }
 
 
-    static <T> Optional<ArrayList<Integer>> recursivelySelectCrossoverPoint(
-            int depthToRoot,
+    static <T> Optional<ArrayList<Integer>> recursivelyBuildPathToCrossoverPoint(
+            Context<T> context,
             int desiredIndexInTree,
             ArrayList<Integer> path,
             Node<T, ?, ?> node,
             ValidNodeCounter<T> validNodeCounter
     ) {
         final int validCounts = validNodeCounter.numValidNodes(
-                depthToRoot,
+                context,
                 node
         );
-        if (validCounts == 0 || desiredIndexInTree > validCounts) {
+        if (validCounts == 0 || desiredIndexInTree >= validCounts) {
             return Optional.empty();
         }
 
         final boolean rootIsValid = validNodeCounter.isValidNode(
-                depthToRoot,
+                context,
                 node
         );
 
@@ -287,7 +292,7 @@ public abstract class Crossover<
                     NonTerminal<T, ?, ?> nonTerminal
             ) {
                 return getPathFromNonTerminal(
-                        depthToRoot,
+                        context,
                         nonTerminal,
                         desiredIndexInTree - boolToInt(rootIsValid),
                         validNodeCounter,
@@ -305,7 +310,7 @@ public abstract class Crossover<
     }
 
     private static <T> Optional<ArrayList<Integer>> getPathFromNonTerminal(
-            int depthInParent,
+            Context<T> context,
             NonTerminal<T, ?, ?> nonTerminal,
             int desiredIndexInTree,
             ValidNodeCounter<T> validNodeCounter,
@@ -314,16 +319,17 @@ public abstract class Crossover<
         int newIndex = desiredIndexInTree;
 
         for (int i = 0; i < nonTerminal.children().size(); i++) {
-            final Node<T, ?, ?> child = nonTerminal.children().getOrThrow(
-                    i);
+            final Node<T, ?, ?> child = nonTerminal.children().getOrThrow(i);
+            final Context<T> childContext = Context.path(nonTerminal, i, context);
+
             final int validNodesInChild = validNodeCounter.numValidNodes(
-                    depthInParent,
+                    childContext,
                     child
             );
             if (validNodesInChild > newIndex) {
                 path.add(i);
-                return recursivelySelectCrossoverPoint(
-                        depthInParent + 1,
+                return recursivelyBuildPathToCrossoverPoint(
+                        childContext,
                         newIndex,
                         path,
                         child,

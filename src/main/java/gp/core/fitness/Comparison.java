@@ -90,17 +90,6 @@ public enum Comparison {
         return EQUAL;
     }
 
-    void whichInt(int v) {
-        switch (v) {
-            case 0 ->
-                    System.out.println("Zero");
-            case int x when x > 0f && x <= 10f ->
-                    System.out.println(x + " is between 1 and 10");
-            case int x ->
-                    System.out.println(x + " is larger than 10");
-        }
-    }
-
 
     /**
      * Compares two items using a custom comparator.
@@ -201,4 +190,3 @@ public enum Comparison {
         };
     }
 }
-

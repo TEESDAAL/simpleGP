@@ -106,7 +106,7 @@ public interface RandomSource {
      */
     default void shuffleInPlace(List<?> elements) {
         for (int i = elements.size() - 1; i >= 1; i--) {
-            final int j = this.nextInt(0, i);
+            final int j = this.nextInt(0, i+1);
             Collections.swap(elements, i, j);
         }
     }

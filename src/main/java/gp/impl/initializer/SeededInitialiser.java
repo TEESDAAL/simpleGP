@@ -17,10 +17,13 @@ public enum SeededInitialiser {;
      * Create population initializer from a seed population,
      * padded by an individual initializer.
      *
+     * NOTE:
+     *
      * @param desiredPopulationSize The size of the new population.
      * @param seed                  The initial seed population.
      * @param initialiser           The initialiser to flesh out the full population.
      * @param <I>                   The individual type.
+     * @throws IllegalArgumentException
      * @return An initializer.
      */
     public static <I> Initialiser<I> fromSeed(
@@ -28,15 +31,21 @@ public enum SeededInitialiser {;
             Population<I> seed,
             IndividualInitialiser<I> initialiser
     ) {
-        return () -> {
-            final int neededIndividuals = desiredPopulationSize - seed.size();
-            if (neededIndividuals <= 0) {
-                return seed.subPopulation(0, desiredPopulationSize);
-            }
-            return seed.combine(IntStream.range(0, desiredPopulationSize)
-                    .mapToObj(_ -> initialiser.createIndividual())
-                    .collect(Population.toPopulation()));
-        };
+
+        final int neededIndividuals = desiredPopulationSize - seed.size();
+
+        if (seed.size() > desiredPopulationSize) {
+            throw new IllegalArgumentException(
+                    "The seeded population is already "
+                    + "larger than the desired size: "
+                    + seed.size() + " > " + desiredPopulationSize
+                    + "\n You may wish to call "
+                    + "Population.subPopulation before this call"
+            );
+        }
+        return () -> seed.combine(IntStream.range(0, desiredPopulationSize)
+                .mapToObj(_ -> initialiser.createIndividual())
+                .collect(Population.toPopulation()));
     }
 
     /**

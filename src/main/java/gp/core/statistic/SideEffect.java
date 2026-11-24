@@ -12,6 +12,10 @@ import java.util.function.Function;
  */
 public interface SideEffect<T> extends Function<T, T> {
 
+    default Function<T, T> toFn() {
+        return this;
+    }
+
     /**
      * Creates a side effect from a consumer.
      *
@@ -56,4 +60,3 @@ public interface SideEffect<T> extends Function<T, T> {
         return sideEffect(t);
     }
 }
-

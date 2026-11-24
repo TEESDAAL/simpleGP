@@ -167,7 +167,7 @@ enum CacherCache {;
                     private final Map<Integer, O> cache = new ConcurrentHashMap<>();
 
                     @Override
-                    public O produce(final List<I> parents) {
+                    public O produce(List<I> parents) {
                         return cache.computeIfAbsent(
                                 parents.hashCode(),
                                 _ -> ((Operator<I, O>) op).produce(parents)

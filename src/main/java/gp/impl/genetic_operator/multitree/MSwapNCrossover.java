@@ -1,6 +1,7 @@
 package gp.impl.genetic_operator.multitree;
 
 import gp.impl.genetic_operator.BinaryGeneticOperator;
+import gp.impl.genetic_operator.SimpleGeneticOperator;
 import gp.impl.genetic_operator.SingleTreeCrossover;
 import gp.impl.genetic_operator.crossover.CommonNodeCounts;
 import gp.impl.genetic_operator.crossover.ValidNodeCounter;
@@ -29,10 +30,10 @@ import java.util.stream.IntStream;
 public class MSwapNCrossover<
         Trees extends Sequence<SingleTreeIndividual<?, ?>>,
         I extends MultiTreeIndividual<Trees, I>
-        > extends BinaryGeneticOperator<
+> extends BinaryGeneticOperator<
         I, Trees, Trees, I,
         MSwapNCrossover<Trees, I>
-        > {
+> implements SimpleGeneticOperator<I> {
     private final RandomSource random;
 
     private final SingleTreeCrossover<Object, Object> crossover;
@@ -56,7 +57,7 @@ public class MSwapNCrossover<
             int maxTries,
             int mSwaps,
             int nCrossover,
-            ValidNodeCounter<Object> nodeCounter,
+            ValidNodeCounter<?> nodeCounter,
             BiFunction<Trees, Lineage, I> constructor
     ) {
         this.random = random;
@@ -68,7 +69,7 @@ public class MSwapNCrossover<
                 random,
                 maxDepth,
                 maxTries,
-                nodeCounter
+                (ValidNodeCounter<Object>) nodeCounter
         );
     }
 
@@ -77,7 +78,8 @@ public class MSwapNCrossover<
             int maxDepth,
             int maxTries,
             int mSwaps,
-            int nCrossover, BiFunction<Trees, Lineage, I> constructor
+            int nCrossover,
+            BiFunction<Trees, Lineage, I> constructor
     ) {
         this(
                 random,
@@ -133,12 +135,12 @@ public class MSwapNCrossover<
         final SequenceUpdater<
                 SingleTreeIndividual<?, ?>,
                 Trees
-                > parent1Trees = SequenceUpdater.of(parent1);
+        > parent1Trees = SequenceUpdater.of(parent1);
 
         final SequenceUpdater<
                 SingleTreeIndividual<?, ?>,
                 Trees
-                > parent2Trees = SequenceUpdater.of(parent2);
+        > parent2Trees = SequenceUpdater.of(parent2);
 
         swapTrees(swapIndices, parent1Trees, parent2Trees);
 
@@ -161,7 +163,7 @@ public class MSwapNCrossover<
 
             @SuppressWarnings("unchecked") final Sequence<
                     SingleTreeIndividual<SharedT, SharedR>
-                    > crossoverResults = this.<SharedT, SharedR>crossover().produce(
+            > crossoverResults = this.<SharedT, SharedR>crossover().produce(
                     (SingleTreeIndividual<SharedT, SharedR>) parent1Trees.get(),
                     (SingleTreeIndividual<SharedT, SharedR>) parent1Trees.get()
             );

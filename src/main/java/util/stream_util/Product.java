@@ -17,7 +17,11 @@ public enum Product {;
      * @param <R> The type of the results.
      * @return A stream of the results.
      */
-    static <A, B, R> Stream<R> of(List<A> l1, List<B> l2, BiFunction<A, B, R> f) {
+    public static <A, B, R> Stream<R> of(
+            List<A> l1,
+            List<B> l2,
+            BiFunction<A, B, R> f
+    ) {
         return l1.stream()
                 .flatMap(a -> l2.stream().map(b -> f.apply(a, b)));
     }
@@ -41,4 +45,3 @@ public enum Product {;
                 .flatMap(s -> s);
     }
 }
-

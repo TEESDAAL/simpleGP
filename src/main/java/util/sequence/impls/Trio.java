@@ -6,6 +6,7 @@ import util.sequence.utils.EnumeratedFunction;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -22,7 +23,7 @@ public interface Trio<E> extends Sequence<E> {
     <T> Trio<T> map(Function<E, T> mapper);
 
     @Override
-    <T> Trio<T> enumeratedMap(EnumeratedFunction<E, T> mapper);
+    <T> Trio<T> enumerate(EnumeratedFunction<E, T> mapper);
 }
 
 record TrioImpl<E>(E first, E second, E third) implements Trio<E> {
@@ -43,7 +44,7 @@ record TrioImpl<E>(E first, E second, E third) implements Trio<E> {
         consumer.accept(third);
     }
     @Override
-    public void enumerate(EnumeratedConsumer<? super E> consumer) {
+    public void forEachEnumerated(EnumeratedConsumer<? super E> consumer) {
         consumer.accept(0, first);
         consumer.accept(1, second);
         consumer.accept(2, third);
@@ -59,7 +60,7 @@ record TrioImpl<E>(E first, E second, E third) implements Trio<E> {
     }
 
     @Override
-    public <T> Trio<T> enumeratedMap(EnumeratedFunction<E, T> mapper) {
+    public <T> Trio<T> enumerate(EnumeratedFunction<E, T> mapper) {
         return new TrioImpl<>(
                 mapper.apply(0, first),
                 mapper.apply(1, second),
@@ -94,5 +95,15 @@ record TrioImpl<E>(E first, E second, E third) implements Trio<E> {
     public int size() {
         return 3;
     }
-}
 
+    @Override
+    public <R> R fold(R identity, BiFunction<R, E, R> accumulator) {
+        return accumulator.apply(
+                accumulator.apply(
+                        accumulator.apply(identity, first),
+                        second
+                ),
+                third
+        );
+    }
+}

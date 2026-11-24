@@ -1,17 +1,29 @@
 package gp.impl.genetic_operator.crossover;
 
 import gp.impl.individual.tree.Node;
+import gp.impl.individual.tree.tree_utils.Context;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.RepetitionInfo;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import util.random.RandomSource;
 import util.sequence.impls.Duo;
+import util.stream_util.Product;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static gp.impl.genetic_operator.crossover.Crossover.boolToInt;
-import static gp.impl.genetic_operator.crossover.CrossoverTestUtilities.*;
+import static gp.impl.genetic_operator.crossover.CrossoverTestUtilities.grow;
+import static gp.impl.genetic_operator.crossover.CrossoverTestUtilities.medium1;
+import static gp.impl.genetic_operator.crossover.CrossoverTestUtilities.medium2;
+import static gp.impl.genetic_operator.crossover.CrossoverTestUtilities.tiny1;
+import static gp.impl.genetic_operator.crossover.CrossoverTestUtilities.tiny2;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -20,15 +32,30 @@ public class CrossoverTests {
     @Nested
     class PropertyTests {
         private static final int REPETITIONS = 1_000;
+        private static <T> List<ValidNodeCounter<T>> allCounters() {
+            return List.of(
+                    CommonNodeCounts.allValid(),
+                    CommonNodeCounts.onlyTerminals(),
+                    CommonNodeCounts.excludeRoot(),
+                    CommonNodeCounts.onlyNonTerminals()
+            );
+        }
+        private static Stream<Arguments> fuzzTestedCounter() {
+            return Product.of(
+                    allCounters(),
+                    IntStream.range(0, REPETITIONS).boxed().toList(),
+                    Arguments::of
+            );
+        }
 
-        @RepeatedTest(value = REPETITIONS)
+        @ParameterizedTest
+        @MethodSource("fuzzTestedCounter")
         @DisplayName("Offspring produced by crossover must never exceed the maxDepth")
-        void offspringNeverExceedMaxDepth(RepetitionInfo testInfo) {
+        void offspringNeverExceedMaxDepth(ValidNodeCounter<Void> counter, int seed) {
             final int maxDepth = 10;
-            final int seed = testInfo.getCurrentRepetition();
             final Optional<Duo<Node<Void, Integer, ?>>> children = Crossover.crossoverNodes(
                     RandomSource.of(seed),
-                    CommonNodeCounts.allValid(),
+                    counter,
                     maxDepth,
                     medium1,
                     medium2
@@ -93,18 +120,18 @@ public class CrossoverTests {
                     new ValidNodeCounter<>() {
                         @Override
                         public int numValidNodes(
-                                int depthInParent,
+                                Context<Void> context,
                                 Node<Void, ?, ?> node
                         ) {
-                            return boolToInt(depthInParent == 0);
+                            return boolToInt(context.depthInTree() == 0);
                         }
 
                         @Override
                         public boolean isValidNode(
-                                int depthInParent,
+                                Context<Void> context,
                                 Node<Void, ?, ?> node
                         ) {
-                            return depthInParent == 0;
+                            return context.depthInTree() == 0;
                         }
                     },
                     Math.max(left.depth(), right.depth()),
@@ -112,7 +139,7 @@ public class CrossoverTests {
                     right
             ).orElseThrow(
                     () -> new AssertionError(
-                            "Two compatible single-terminal parents gave no offspring"
+                            "Two compatible nodes gave no offspring, should swap roots"
                     )
             );
 

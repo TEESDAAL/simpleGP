@@ -5,7 +5,7 @@ public record DoubleData(double trueValue, double predicted) {
         return new DoubleData(trueValue, predicted);
     }
 
-    double reduce(DoubleDataReducer combiner) {
+    public double reduce(DoubleDataReducer combiner) {
         return combiner.reduce(trueValue, predicted);
     }
 

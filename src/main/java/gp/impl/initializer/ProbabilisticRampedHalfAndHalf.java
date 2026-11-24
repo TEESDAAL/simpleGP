@@ -22,7 +22,9 @@ import java.util.function.IntFunction;
  * @param <Out>    The output of the created individuals
  */
 public record ProbabilisticRampedHalfAndHalf<T, Out>(
-        int maxDepth, RandomSource random,
+        RandomSource random,
+        int maxDepth,
+        int populationSize,
         IntFunction<IndividualInitialiser<SingleTreeIndividual<T, Out>>> grow,
         IntFunction<IndividualInitialiser<SingleTreeIndividual<T, Out>>> full
 ) implements IndividualInitialiser<SingleTreeIndividual<T, Out>> {
@@ -36,12 +38,7 @@ public record ProbabilisticRampedHalfAndHalf<T, Out>(
     }
 
     @Override
-    public int populationSize() {
-        return 0;
-    }
-
-    @Override
     public boolean shouldParallelize() {
-        return false;
+        return true;
     }
 }

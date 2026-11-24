@@ -25,7 +25,7 @@ public class DefaultAssessor implements IndividualAssessor<DataPoint<Double, Dou
 
 
     @Override
-    public SingleObjectiveFitness evaluate(SingleTreeIndividual<DataPoint<Double, Double>, Double> individual) {
+    public SingleObjectiveFitness assessIndividual(SingleTreeIndividual<DataPoint<Double, Double>, Double> individual) {
         double sum = 0.0;
         double expectedResult;
         double result;

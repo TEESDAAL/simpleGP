@@ -1,23 +1,24 @@
 package gp.impl.genetic_operator;
 
-import gp.core.individual.Individual;
 import util.sequence.Sequence;
 
 import java.util.List;
 
 public abstract class UnaryGeneticOperator<
-        T, R,
-        P extends Individual<?,?>,
+        P extends Lineaged,
         PIntermediate,
         Intermediate,
-        I extends Individual<T, R>,
-        Self extends UnaryGeneticOperator<T, R, P, PIntermediate, Intermediate, I, Self>
+        I extends Lineaged,
+        Self extends UnaryGeneticOperator<P, PIntermediate, Intermediate, I, Self>
 > extends GeneticOperator<
         P,
         PIntermediate,
         Intermediate, I,
         Self
 > {
+    public final Sequence<I> produce(P parent) {
+        return produce(List.of(parent));
+    }
     /**
      * The production method the implementor will call.
      * The future implementations of this method do not have to handle tracking lineage.

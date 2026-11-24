@@ -2,7 +2,7 @@ package example.function_approximation;
 
 import example.function_approximation.parameters.DoubleNonTerminals;
 import example.function_approximation.parameters.initial.ParameterBuilder;
-import gp.GPPipeLine;
+import gp.GPPipeline;
 import gp.Population;
 import gp.TerminationCriterion;
 import gp.core.assessor.Assessor;
@@ -109,13 +109,13 @@ public record FunctionApproximator<
             final int numGenerations
     ) {
 
-        return GPPipeLine
+        return GPPipeline
                 .start(initialiser::initialize)
                 .repeat(TerminationCriterion.nIters(numGenerations),
                         (i, pop) -> pop
                                 .then(SideEffect.of((ignored) -> System.out.println(
-                                        "Evaluating population for gen " + i)
-                                ))
+                                        "Evaluating population for gen " + i
+                                )))
                                 .then(trainEvaluator::assess)
                                 .then(postEvaluationStatistics)
                                 .then(breeder::breed)

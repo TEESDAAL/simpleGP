@@ -15,9 +15,8 @@ public interface IterationPipeLine<T> {
      * @param pipeline        The current pipeline.
      * @return The new pipeline after applying the iteration step.
      */
-    GPPipeLine<T> iterate(
+    GPPipeline<T> iterate(
             int iterationNumber,
-            GPPipeLine<T> pipeline
+            GPPipeline<T> pipeline
     );
 }
-

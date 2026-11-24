@@ -47,7 +47,7 @@ public interface Zipper<T, N extends Node<T, ?, ?>> {
         if (pathIndex == path.path().size()) {
             return Optional.of(new ImmutableZipper<>(
                     node,
-                                                     previousContext
+                    previousContext
             ));
         }
 
@@ -256,9 +256,9 @@ record ImmutableZipper<T, N extends Node<T, ?, ?>>(
                     replacement,
                     context
             ));
-            case Path<T>(NonTerminal<T, ?, ?> parent, int index, _) -> {
-                final TypeToken<?> expected = parent.inputTypes().getOrThrow(
-                        index
+            case Path<T> p -> {
+                final TypeToken<?> expected = p.parent().inputTypes().getOrThrow(
+                        p.index()
                 );
                 if (!expected.wrap().isSupertypeOf(replacement.returnType().wrap())) {
                     yield Optional.empty();

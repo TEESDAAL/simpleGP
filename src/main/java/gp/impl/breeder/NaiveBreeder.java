@@ -33,7 +33,7 @@ import java.util.List;
 public record NaiveBreeder<
         T, R, I extends Individual<T, R>, F extends Fitness<F>
 >(
-        Sampler<Operator<I, Sequence<I>>> operatorDistribution,
+        Sampler<? extends Operator<I, Sequence<I>>> operatorDistribution,
         int newPopulationSize,
         SimpleSelectionMechanism<AssessedIndividual<T, R, I, F>> selectionMechanism,
         Elitism<T, R, I, F> elitism

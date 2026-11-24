@@ -1,7 +1,5 @@
 package util;
 
-import java.util.function.Function;
-
 /**
  * A generic mutable wrapper class for a single value.
  *
@@ -52,8 +50,14 @@ public class Mutable<T> {
      * @param updater A function mapping the old value to the new value.
      * @return this
      */
-    public Mutable<T> update(Function<T, T> updater) {
+    public Mutable<T> update(Updater<T> updater) {
         this.set(updater.apply(this.value));
         return this;
+    }
+
+    public T getThenUpdate(Updater<T> updater) {
+        final T t = this.value;
+        this.update(updater);
+        return t;
     }
 }

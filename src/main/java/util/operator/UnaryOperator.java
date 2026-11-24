@@ -33,4 +33,3 @@ public interface UnaryOperator<I, O> extends Operator<I, O> {
         return CacherCache.unaryCached(this);
     }
 }
-

@@ -6,6 +6,7 @@ import util.sequence.utils.EnumeratedFunction;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Stream;
@@ -20,7 +21,7 @@ public interface Solo<E> extends Sequence<E> {
     @Override
     <T> Solo<T> map(Function<E, T> mapper);
     @Override
-    <T> Solo<T> enumeratedMap(EnumeratedFunction<E, T> mapper);
+    <T> Solo<T> enumerate(EnumeratedFunction<E, T> mapper);
 
     @Override
     default int size() {
@@ -45,7 +46,7 @@ record SoloImpl<E>(E element) implements Solo<E> {
     }
 
     @Override
-    public void enumerate(EnumeratedConsumer<? super E> consumer) {
+    public void forEachEnumerated(EnumeratedConsumer<? super E> consumer) {
         consumer.accept(0, element);
     }
 
@@ -55,7 +56,7 @@ record SoloImpl<E>(E element) implements Solo<E> {
     }
 
     @Override
-    public <T> Solo<T> enumeratedMap(EnumeratedFunction<E, T> mapper) {
+    public <T> Solo<T> enumerate(EnumeratedFunction<E, T> mapper) {
         return new SoloImpl<>(mapper.apply(0, element));
     }
 
@@ -76,5 +77,10 @@ record SoloImpl<E>(E element) implements Solo<E> {
         throw new IndexOutOfBoundsException(
                 "Index "+index+" is out of bounds for a Single, must be 0"
         );
+    }
+
+    @Override
+    public <R> R fold(R identity, BiFunction<R, E, R> accumulator) {
+        return accumulator.apply(identity, element);
     }
 }

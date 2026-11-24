@@ -21,6 +21,7 @@ public interface Statistic<I, R> extends SideEffect<Population<I>> {
      */
     @Override
     default Population<I> sideEffect(Population<I> population) {
+
         log().accept(statistic(population));
         return population;
     }

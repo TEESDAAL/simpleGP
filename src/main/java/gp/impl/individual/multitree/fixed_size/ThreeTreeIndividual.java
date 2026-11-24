@@ -13,4 +13,10 @@ public interface ThreeTreeIndividual<
     SingleTreeIndividual<T1, R1> first();
     SingleTreeIndividual<T2, R2> second();
     SingleTreeIndividual<T3, R3> third();
+
+
+    @Override
+    default Trio<SingleTreeIndividual<?, ?>> trees() {
+        return Trio.of(first(), second(), third());
+    }
 }

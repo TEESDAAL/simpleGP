@@ -9,7 +9,7 @@ import java.util.function.Supplier;
  * @param population The thing that gets changed over the pipeline.
  * @param <T>        Type of population.
  */
-public record GPPipeLine<T>(T population) {
+public record GPPipeline<T>(T population) {
 
     /**
      * Create the initial Step in the pipeline.
@@ -18,8 +18,8 @@ public record GPPipeLine<T>(T population) {
      * @param <T>         The initial type.
      * @return The first step of the pipeline.
      */
-    public static <T> GPPipeLine<T> start(final Supplier<T> initializer) {
-        return new GPPipeLine<>(initializer.get());
+    public static <T> GPPipeline<T> start(Supplier<? extends T> initializer) {
+        return new GPPipeline<>(initializer.get());
     }
 
     /**
@@ -29,8 +29,8 @@ public record GPPipeLine<T>(T population) {
      * @param <T>   The initial type.
      * @return The first step of the pipeline.
      */
-    public static <T> GPPipeLine<T> of(final T value) {
-        return new GPPipeLine<>(value);
+    public static <T> GPPipeline<T> of(T value) {
+        return new GPPipeline<>(value);
     }
 
     /**
@@ -40,8 +40,8 @@ public record GPPipeLine<T>(T population) {
      * @param <U>  The type after the step is applied.
      * @return The new pipeline.
      */
-    public <U> GPPipeLine<U> then(final Function<T, U> step) {
-        return GPPipeLine.of(step.apply(this.population));
+    public <U> GPPipeline<U> then(Function<? super T, ? extends U> step) {
+        return GPPipeline.of(step.apply(this.population));
     }
 
     /**
@@ -51,11 +51,11 @@ public record GPPipeLine<T>(T population) {
      * @param block The steps to take
      * @return The result after the iteration
      */
-    public GPPipeLine<T> repeat(
-            final TerminationCriterion<T> until,
-            final IterationPipeLine<T> block
+    public GPPipeline<T> repeat(
+            TerminationCriterion<T> until,
+            IterationPipeLine<T> block
     ) {
-        GPPipeLine<T> result = this;
+        GPPipeline<T> result = this;
         int iterations = 0;
         while (!until.shouldTerminate(iterations, result.population)) {
             iterations += 1;
@@ -65,12 +65,11 @@ public record GPPipeLine<T>(T population) {
     }
 
     /**
-     * Finishes the pipeline and returns the final result.
+     * Finishes the pipeline and returns the result.
      *
-     * @return The final population value
+     * @return The population value
      */
     public T finish() {
         return this.population;
     }
 }
-
