@@ -60,7 +60,7 @@ public interface CSVEntriesBuilder<T> {
             Updater<CSVEntriesTemplateBuilder<S, R>> subBuilderFunction
     );
 
-    Function<Integer, Statistic<T, String>> build();
+   GenerationalStatistic<T> build();
 }
 
 final class CSVEntriesBuilderImpl<T> implements CSVEntriesBuilder<T> {
@@ -139,7 +139,7 @@ final class CSVEntriesBuilderImpl<T> implements CSVEntriesBuilder<T> {
     }
 
     @Override
-    public Function<Integer, Statistic<T, String>> build() {
+    public GenerationalStatistic<T> build() {
         writeOrThrow(
                 outFile,
                 String.join(",", columnsGenerators.keySet())

@@ -57,7 +57,7 @@ public class MSwapNCrossover<
             int maxTries,
             int mSwaps,
             int nCrossover,
-            ValidNodeCounter<?> nodeCounter,
+            ValidNodeCounter<Object> nodeCounter,
             BiFunction<Trees, Lineage, I> constructor
     ) {
         this.random = random;
@@ -69,7 +69,7 @@ public class MSwapNCrossover<
                 random,
                 maxDepth,
                 maxTries,
-                (ValidNodeCounter<Object>) nodeCounter
+                nodeCounter
         );
     }
 

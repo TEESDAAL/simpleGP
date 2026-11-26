@@ -15,16 +15,9 @@ public interface RandomSource {
      * @return a seeded random source
      */
     static RandomSource of(final int seed) {
-        return new MersenneTwisterFast(seed);
+        return new MersenneTwisterRandomSource(seed);
     }
 
-
-    /**
-     * Reseeds the source.
-     *
-     * @param seed the new seed value
-     */
-    void seed(int seed);
 
     /**
      * Returns an integer in the full int range.
@@ -50,11 +43,13 @@ public interface RandomSource {
      * @return a double sampled from the full double range
      */
     default double nextDouble() {
-        return nextDouble(Double.MIN_VALUE, Double.MAX_VALUE);
+        return nextDouble(-Double.MAX_VALUE, Double.MAX_VALUE);
     }
 
     /**
      * Returns a double randomly chosen between [lowerBound, upperBound).
+     * @implNote Floating point numbers are not uniformly distributed across the space,
+     * so implementations have to careful here.
      *
      * @param lowerBound the lower bound inclusive
      * @param upperBound the upper bound exclusive
@@ -86,7 +81,7 @@ public interface RandomSource {
      * @return a float sampled from the full float range
      */
     default float nextFloat() {
-        return nextFloat(Float.MIN_VALUE, Float.MAX_VALUE);
+        return nextFloat(-Float.MAX_VALUE, Float.MAX_VALUE);
     }
 
     /**

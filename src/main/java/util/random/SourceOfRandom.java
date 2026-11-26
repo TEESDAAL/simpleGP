@@ -19,16 +19,8 @@ public class SourceOfRandom implements Supplier<RandomSource> {
     }
 
     /**
-     * Reseeds the underlying random source.
-     *
-     * @param seed the new seed value
-     */
-    public void reseed(int seed) {
-        this.randomSource.seed(seed);
-    }
-
-    /**
      * Returns a new random source derived from the current state.
+     * This new random should be be independent of the last one.
      *
      * @return a fresh random source
      */

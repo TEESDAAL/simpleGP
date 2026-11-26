@@ -26,7 +26,8 @@ public record EphemeralConstant<R>(
 
     /**
      * A simple record to represent an Ephemeral constant, i.e.
-     * A terminal that is potentially different every time it is sampled.
+     * A terminal that is potentially different every time it is sampled,
+     * but constant within a tree evaluation.
      *
      * @param namingFunction  The function that produces a new name for the
      *                        newly generated terminal
