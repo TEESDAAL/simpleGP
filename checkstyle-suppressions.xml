@@ -8,5 +8,4 @@
     <suppress files="src/main/java/gp/impl/individual/multitree.*\.java" checks=".*"/>
     <suppress files="src/main/java/util/result/.*\.java" checks=".*"/>
     <suppress files="src/main/java/util/random/.*\.java" checks=".*"/>
-    <suppress files="src/main/java/util/random/.MersenneTwisterFast.java" checks=".*"/>
 </suppressions>
