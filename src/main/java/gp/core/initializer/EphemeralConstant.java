@@ -83,7 +83,7 @@ public record EphemeralConstant<R>(
      */
     public <T> TypedTerminal<T, R> instantiate() {
         final R value = constantCreator.get();
-        return TypedTerminal.nonCached(
+        return TypedTerminal.uncached(
                 namingFunction.apply(value), _ -> value, returnType
         );
     }

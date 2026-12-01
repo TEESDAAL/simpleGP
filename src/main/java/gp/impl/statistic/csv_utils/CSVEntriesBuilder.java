@@ -27,9 +27,9 @@ public interface CSVEntriesBuilder<T> {
     );
 
     /**
-     * Sugar for {@link this#add(String, BiFunction)}
+     * Sugar for {@link #add(String, BiFunction)}
      * Note: this will call {@link T#toString()} for you,
-     * if you don't want that use the {@link this#add(String, BiFunction)}.
+     * if you don't want that use the {@link #add(String, BiFunction)}.
      *
      * @param name      The name of the statistic,
      *                  i.e. what will be written to the first line in the CSV.
@@ -60,7 +60,7 @@ public interface CSVEntriesBuilder<T> {
             Updater<CSVEntriesTemplateBuilder<S, R>> subBuilderFunction
     );
 
-    Function<Integer, Statistic<T, String>> build();
+    GenerationalStatistic<T, String> build();
 }
 
 final class CSVEntriesBuilderImpl<T> implements CSVEntriesBuilder<T> {
@@ -139,7 +139,7 @@ final class CSVEntriesBuilderImpl<T> implements CSVEntriesBuilder<T> {
     }
 
     @Override
-    public Function<Integer, Statistic<T, String>> build() {
+    public GenerationalStatistic<T, String> build() {
         writeOrThrow(
                 outFile,
                 String.join(",", columnsGenerators.keySet())

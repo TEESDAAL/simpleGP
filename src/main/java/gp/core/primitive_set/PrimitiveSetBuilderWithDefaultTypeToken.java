@@ -36,6 +36,16 @@ public class PrimitiveSetBuilderWithDefaultTypeToken<T, R> implements PrimitiveS
                 defaultType
         ));
     }
+    public PrimitiveSetBuilderWithDefaultTypeToken<T, R> addUncachedTerminal(
+            String name,
+            Function<T, R> terminalFunction
+    ) {
+        return this.addTerminal(TypedTerminal.uncached(
+                name,
+                terminalFunction,
+                defaultType
+        ));
+    }
 
     @Override
     public PrimitiveSetBuilderWithDefaultTypeToken<T, R> self() {

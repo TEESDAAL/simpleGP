@@ -2,6 +2,7 @@ package util.random;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Random;
 
 /**
  * A source of random values over bounded ranges.
@@ -15,7 +16,40 @@ public interface RandomSource {
      * @return a seeded random source
      */
     static RandomSource of(final int seed) {
-        return new MersenneTwisterFast(seed);
+        return new RandomSource() {
+//            final PcgRR rng = new PcgRR(seed, 0);
+            final Random rng = new Random(seed);
+            @Override
+            public void seed(int seed) {
+                rng.setSeed(seed);
+            }
+
+            @Override
+            public int nextInt(int lowerBound, int upperBound) {
+                return rng.nextInt(lowerBound, upperBound);
+            }
+
+            @Override
+            public double nextDouble(
+                    double lowerBound,
+                    double upperBound
+            ) {
+                return rng.nextDouble(lowerBound, upperBound);
+            }
+
+            @Override
+            public long nextLong(long lowerBound, long upperBound) {
+                return rng.nextLong(lowerBound, upperBound);
+            }
+
+            @Override
+            public float nextFloat(
+                    float lowerBound,
+                    float upperBound
+            ) {
+                return rng.nextFloat(lowerBound, upperBound);
+            }
+        };
     }
 
 
@@ -51,6 +85,15 @@ public interface RandomSource {
      */
     default double nextDouble() {
         return nextDouble(Double.MIN_VALUE, Double.MAX_VALUE);
+    }
+
+    /**
+     * Returns a double in the [0.0, 1.0) double range.
+     *
+     * @return a double sampled from the full double range
+     */
+    default double nextUnitDouble() {
+        return nextDouble(0.0, 1.0);
     }
 
     /**

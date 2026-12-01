@@ -41,13 +41,13 @@ public abstract class Crossover<
     );
     private final int maxDepth;
     private final int maxTries;
-    private final ValidNodeCounter<T> counter;
+    private final ProbabilisticValidNodeCounter<T> counter;
     private final RandomSource random;
 
     public Crossover(
             int maxTries,
             int maxDepth,
-            ValidNodeCounter<T> counter,
+            ProbabilisticValidNodeCounter<T> counter,
             RandomSource random
     ) {
         Preconditions.ensureTrue(
@@ -62,10 +62,6 @@ public abstract class Crossover<
         this.maxTries = maxTries;
         this.counter = Objects.requireNonNull(counter, "counter");
         this.random = Objects.requireNonNull(random, "random");
-    }
-
-    public ValidNodeCounter<T> validNodeIdentifier() {
-        return counter;
     }
 
     @Override
@@ -90,7 +86,7 @@ public abstract class Crossover<
 
     static <T, Out> Optional<Duo<Node<T, Out, ?>>> crossoverNodes(
             RandomSource random,
-            ValidNodeCounter<T> validNodeCounter,
+            ProbabilisticValidNodeCounter<T> validNodeCounter,
             int maxDepth,
             Node<T, Out, ?> parent1,
             Node<T, Out, ?> parent2
@@ -115,7 +111,7 @@ public abstract class Crossover<
 
     private static <T> Optional<Duo<Zipper<T, ?>>> sampleValidCrossoverPoints(
             RandomSource random,
-            ValidNodeCounter<T> validNodeCounter,
+            ProbabilisticValidNodeCounter<T> validNodeCounter,
             int maxDepth,
             Node<T, ?, ?> parent1,
             Node<T, ?, ?> parent2
@@ -125,7 +121,7 @@ public abstract class Crossover<
         > optionalFirstCrossoverPoint = samplePathToRandomMutationPoint(
                 random,
                 parent1,
-                validNodeCounter
+                validNodeCounter.chooseSampler()
         );
 
         if (optionalFirstCrossoverPoint.isEmpty()) {
@@ -139,6 +135,7 @@ public abstract class Crossover<
                 pathToFirstCrossoverPoint
         );
 
+        final var secondCounter = validNodeCounter.chooseSampler();
         final Optional<PathToNode> secondCrossOverPoint = samplePathToRandomMutationPoint(
                 random,
                 parent2,
@@ -186,7 +183,7 @@ public abstract class Crossover<
                                 firstCrossoverPoint.focus().depth()
                                 + context.depthInTree();
 
-                        return validNodeCounter.isValidNode(
+                        return secondCounter.isValidNode(
                                 context,
                                 node
                         ) && Crossover.isValidSwap(

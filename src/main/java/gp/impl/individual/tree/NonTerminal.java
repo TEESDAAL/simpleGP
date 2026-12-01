@@ -72,7 +72,7 @@ public non-sealed interface NonTerminal<
     /**
      * Evaluate this individual for a set of given inputs
      * @param list The list of inputs, must be type compatible with
-     * {@link this#inputTypes()}.
+     * {@link #inputTypes()}.
      * @return The result of evaluating this node on the given inputs.
      */
     R fromList(Sequence<?> list);

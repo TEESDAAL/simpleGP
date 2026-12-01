@@ -55,7 +55,7 @@ public class CrossoverTests {
             final int maxDepth = 10;
             final Optional<Duo<Node<Void, Integer, ?>>> children = Crossover.crossoverNodes(
                     RandomSource.of(seed),
-                    counter,
+                    ProbabilisticValidNodeCounter.of(counter),
                     maxDepth,
                     medium1,
                     medium2
@@ -77,7 +77,7 @@ public class CrossoverTests {
             final int seed = testInfo.getCurrentRepetition();
             final Optional<Duo<Node<Void, Integer, ?>>> children = Crossover.crossoverNodes(
                     RandomSource.of(seed),
-                    CommonNodeCounts.allValid(),
+                    ProbabilisticValidNodeCounter.of(CommonNodeCounts.allValid()),
                     10,
                     tiny1,
                     tiny2
@@ -96,7 +96,7 @@ public class CrossoverTests {
             final int seed = testInfo.getCurrentRepetition();
             final Optional<Duo<Node<Void, Integer, ?>>> children = Crossover.crossoverNodes(
                     RandomSource.of(seed),
-                    CommonNodeCounts.onlyTerminals(),
+                    ProbabilisticValidNodeCounter.of(CommonNodeCounts.onlyTerminals()),
                     10,
                     medium1,
                     medium2
@@ -117,7 +117,7 @@ public class CrossoverTests {
 
             final Duo<Node<Void, Integer, ?>> children = Crossover.crossoverNodes(
                     RandomSource.of(7),
-                    new ValidNodeCounter<>() {
+                    ProbabilisticValidNodeCounter.of(new ValidNodeCounter<>() {
                         @Override
                         public int numValidNodes(
                                 Context<Void> context,
@@ -133,7 +133,7 @@ public class CrossoverTests {
                         ) {
                             return context.depthInTree() == 0;
                         }
-                    },
+                    }),
                     Math.max(left.depth(), right.depth()),
                     left,
                     right

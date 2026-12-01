@@ -4,15 +4,15 @@ import gp.impl.genetic_operator.BinaryGeneticOperator;
 import gp.impl.genetic_operator.SimpleGeneticOperator;
 import gp.impl.genetic_operator.SingleTreeCrossover;
 import gp.impl.genetic_operator.crossover.CommonNodeCounts;
-import gp.impl.genetic_operator.crossover.ValidNodeCounter;
+import gp.impl.genetic_operator.crossover.ProbabilisticValidNodeCounter;
 import gp.impl.individual.SingleTreeIndividual;
 import gp.impl.individual.lineage.Lineage;
 import gp.impl.individual.multitree.MultiTreeIndividual;
 import util.ArrayUtils;
 import util.Preconditions;
 import util.random.RandomSource;
-import util.sequence.impls.Duo;
 import util.sequence.Sequence;
+import util.sequence.impls.Duo;
 import util.sequence.utils.SequenceUpdater;
 
 import java.util.Arrays;
@@ -57,7 +57,7 @@ public class MSwapNCrossover<
             int maxTries,
             int mSwaps,
             int nCrossover,
-            ValidNodeCounter<?> nodeCounter,
+            ProbabilisticValidNodeCounter<?> nodeCounter,
             BiFunction<Trees, Lineage, I> constructor
     ) {
         this.random = random;
@@ -69,7 +69,7 @@ public class MSwapNCrossover<
                 random,
                 maxDepth,
                 maxTries,
-                (ValidNodeCounter<Object>) nodeCounter
+                (ProbabilisticValidNodeCounter<Object>) nodeCounter
         );
     }
 
@@ -87,7 +87,7 @@ public class MSwapNCrossover<
                 maxTries,
                 mSwaps,
                 nCrossover,
-                CommonNodeCounts.allValid(),
+                ProbabilisticValidNodeCounter.of(CommonNodeCounts.allValid()),
                 constructor
         );
     }

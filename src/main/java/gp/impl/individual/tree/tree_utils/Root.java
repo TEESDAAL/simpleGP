@@ -9,4 +9,9 @@ public final class Root<T> implements Context<T> {
     public int depthInTree() {
         return 0;
     }
+
+    @Override
+    public boolean isRoot() {
+        return true;
+    }
 }

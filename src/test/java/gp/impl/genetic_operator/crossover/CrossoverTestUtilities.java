@@ -11,8 +11,6 @@ import static gp.impl.individual.tree.tree_utils.CommonTypeTokens.INT;
 
 
 public enum CrossoverTestUtilities {;
-
-
     static final Terminal<Void, Integer> a = intLeaf("a", 1);
     static final Terminal<Void, Integer> b = intLeaf("b", 2);
     static final Terminal<Void, Integer> c = intLeaf("c", 3);

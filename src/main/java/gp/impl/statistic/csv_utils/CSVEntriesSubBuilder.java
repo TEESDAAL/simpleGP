@@ -11,9 +11,9 @@ public interface CSVEntriesSubBuilder<R> {
     );
 
     /**
-     * Sugar for {@link this#add(String, Function)}
+     * Sugar for {@link #add(String, Function)}
      * Note: this will call {@link R#toString()} for you,
-     * if you don't want that use the {@link this#add(String, Function)}.
+     * if you don't want that use the {@link #add(String, Function)}.
      *
      * @param name      The name of the statistic,
      *                  i.e. what will be written to the first line in the CSV.

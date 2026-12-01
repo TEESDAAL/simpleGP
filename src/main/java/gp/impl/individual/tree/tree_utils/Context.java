@@ -4,6 +4,7 @@ import gp.impl.individual.tree.NonTerminal;
 
 public sealed interface Context<T> permits Root, Path {
     int depthInTree();
+    boolean isRoot();
     @SuppressWarnings("unchecked")
     static <T> Root<T> root() {
         return (Root<T>) Root.INSTANCE;

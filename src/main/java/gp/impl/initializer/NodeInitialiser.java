@@ -140,7 +140,7 @@ public record NodeInitialiser<T, R>(
      *
      * @return The created individual
      * @throws IndividualCreationException if creation fails after
-     * {@link this#maxTries} attempts
+     * {@link #maxTries} attempts
      */
     @Override
     public Node<T, R, ?> createIndividual()

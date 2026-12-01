@@ -25,6 +25,11 @@ public final class Path<T> implements Context<T> {
         return depth;
     }
 
+    @Override
+    public boolean isRoot() {
+        return false;
+    }
+
     public NonTerminal<T, ?, ?> parent() {
         return parent;
     }

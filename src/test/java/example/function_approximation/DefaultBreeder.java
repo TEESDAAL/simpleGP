@@ -9,6 +9,7 @@ import gp.impl.breeder.NaiveBreeder;
 import gp.impl.genetic_operator.Identity;
 import gp.impl.genetic_operator.SingleTreeCrossover;
 import gp.impl.genetic_operator.crossover.CommonNodeCounts;
+import gp.impl.genetic_operator.crossover.ProbabilisticValidNodeCounter;
 import gp.impl.individual.SingleTreeIndividual;
 import gp.impl.individual.lineage.Lineage;
 import gp.impl.selector.Elitism;
@@ -44,7 +45,7 @@ public class DefaultBreeder<T, R> implements Breeder<AssessedIndividual<T, R, Si
                         0.65,
                         new SingleTreeCrossover<>(
                                 random, 10, maxDepth,
-                                CommonNodeCounts.allValid()
+                                ProbabilisticValidNodeCounter.of(CommonNodeCounts.allValid())
                         )
                 )
                 .addDefault(new Identity<>() {

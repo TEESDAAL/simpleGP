@@ -69,27 +69,6 @@ public enum CommonNodeCounts {;
         }
     };
 
-    private static final ValidNodeCounter<?> EXCLUDE_ROOT = new ValidNodeCounter<>() {
-        @Override
-        public int numValidNodes(
-                Context<Object> context,
-                Node<Object, ?, ?> node
-        ) {
-            if (context.depthInTree() == 0) {
-                return node.size() - 1;
-            }
-            return node.size();
-        }
-
-        @Override
-        public boolean isValidNode(
-                Context<Object> context,
-                Node<Object, ?, ?> node
-        ) {
-            return context.depthInTree() != 0;
-        }
-    };
-
     public static <T> ValidNodeCounter<T> allValid() {
         return (ValidNodeCounter<T>) ALL_VALID;
     }
@@ -103,6 +82,6 @@ public enum CommonNodeCounts {;
     }
 
     public static <T> ValidNodeCounter<T> excludeRoot() {
-        return (ValidNodeCounter<T>) EXCLUDE_ROOT;
+        return (ValidNodeCounter<T>) ALL_VALID.excludeRoot();
     }
 }

@@ -113,7 +113,7 @@ public interface PrimitiveSetBuilder<T, Self extends PrimitiveSetBuilder<T, Self
     default <R> Self addUncachedTerminal(
             String name, Function<T, R> terminal, TypeToken<R> returnType
     ) {
-        return this.addTerminal(TypedTerminal.nonCached(name, terminal, returnType));
+        return this.addTerminal(TypedTerminal.uncached(name, terminal, returnType));
     }
 
     /**

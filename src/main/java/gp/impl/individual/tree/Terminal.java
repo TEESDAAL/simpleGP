@@ -14,8 +14,13 @@ import java.util.stream.Stream;
 public final class Terminal<
         T, R
 > implements Node<T, R, Terminal<T, R>> {
+    private record Key<T, R>(
+            String name,
+            Function<T, R> extractor,
+            TypeToken<R> returnType
+    ) {}
     private static final ConcurrentHashMap<
-            Terminal<?, ?>,
+            Key<?, ?>,
             Terminal<?, ?>
     > CACHE = new ConcurrentHashMap<>();
 
@@ -39,14 +44,9 @@ public final class Terminal<
             Function<T, R> extractor,
             TypeToken<R> returnType
     ) {
-        final Terminal<T, R> key = new Terminal<>(
-                name,
-                extractor,
-                returnType
-        );
         return (Terminal<T, R>) CACHE.computeIfAbsent(
-                key,
-                (k) -> k
+                new Key<>(name, extractor, returnType),
+                k -> new Terminal<>(name, extractor, returnType)
         );
     }
 
