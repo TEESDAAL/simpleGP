@@ -1,111 +1,152 @@
 package gp.impl.individual.tree;
 
-import utils.operators.UnaryOperator;
+import com.google.common.reflect.TypeToken;
+import gp.impl.individual.tree.non_terminals.TypeAlignmentChecker;
+import gp.impl.individual.tree.tree_utils.TreeVisitor;
+import gp.impl.individual.tree.tree_utils.TreeVisitorUnknownReturnType;
+import util.Updater;
 
-import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
-/**
- * Represents a terminal node in a genetic programming tree.
- * A terminal is a leaf node that extracts a value from terminal inputs.
- * @param <Terminals> The type of terminal inputs
- * @param <Output> The output type of this terminal
- */
-public abstract sealed class Terminal<Terminals, Output> implements Node<
-        Terminals, Terminals, Output,
-        MutableTerminal<Terminals, Output>,
-        ImmutableTerminal<Terminals, Output>
-> permits MutableTerminal, ImmutableTerminal {
-    /** The extractor function for this terminal. */
-    protected UnaryOperator<Terminals, Output> extractor;
-    /** The return type of this terminal. */
-    protected Class<Output> returnType;
-    /** The name of this terminal. */
-    protected String name;
+public final class Terminal<
+        T, R
+> implements Node<T, R, Terminal<T, R>> {
+    private record Key<T, R>(
+            String name,
+            Function<T, R> extractor,
+            TypeToken<R> returnType
+    ) {}
+    private static final ConcurrentHashMap<
+            Key<?, ?>,
+            Terminal<?, ?>
+    > CACHE = new ConcurrentHashMap<>();
 
-    /**
-     * Setup the given terminal.
-     * @param name The name of this terminal
-     * @param extractor The extractor of this terminal.
-     * @param returnType The return type of this terminal.
-     */
-    protected Terminal(
-        String name,
-        UnaryOperator<Terminals, Output> extractor,
-        Class<Output> returnType
+    private final String name;
+    private final Function<T, R> extractor;
+    private final TypeToken<R> returnType;
+
+    private Terminal(
+            String name,
+            Function<T, R> extractor,
+            TypeToken<R> returnType
     ) {
-        this.name = Objects.requireNonNull(name);
-        this.extractor = Objects.requireNonNull(extractor);
-        this.returnType = Objects.requireNonNull(returnType);
+        this.name = name;
+        this.extractor = extractor;
+        this.returnType = returnType;
     }
 
-    /**
-     * Creates a mutable copy of this terminal.
-     * @return A mutable copy of this terminal
-     */
-    public MutableTerminal<Terminals, Output> mutableCopy() {
-        return new MutableTerminal<>(
-                this.name,
-                this.extractor,
-                this.returnType
+    @SuppressWarnings("unchecked")
+    public static <T, R> Terminal<T, R> of(
+            String name,
+            Function<T, R> extractor,
+            TypeToken<R> returnType
+    ) {
+        return (Terminal<T, R>) CACHE.computeIfAbsent(
+                new Key<>(name, extractor, returnType),
+                k -> new Terminal<>(name, extractor, returnType)
         );
     }
 
-    /**
-     * Creates an immutable copy of this terminal.
-     * @return An immutable copy of this terminal
-     */
-    public ImmutableTerminal<Terminals, Output> immutableCopy() {
-        return ImmutableTerminal.of(
-                this.name,
-                this.extractor,
-                this.returnType
-        );
+    public Function<T, R> extractor() {
+        return extractor;
+    }
+
+    public Terminal<T, R> withName(String newName) {
+        return Terminal.of(newName, this.extractor, this.returnType);
+    }
+
+    public Terminal<T, R> replaceName(Updater<String> updater) {
+        return this.withName(updater.apply(this.name));
+    }
+
+    public Terminal<T, R> withExtractor(Function<T, R> newExtractor) {
+        return Terminal.of(this.name, newExtractor, this.returnType);
+    }
+
+    public Terminal<T, R> replaceExtractor(
+            Function<
+                    Function<T, R>,
+                    Function<T, R>
+            > updater
+    ) {
+        return this.withExtractor(updater.apply(this.extractor));
+    }
+
+    @Override
+    public Terminal<T, R> self() {
+        return this;
+    }
+
+    @Override
+    public R evaluate(T terminals) {
+        return this.extractor.apply(terminals);
     }
 
     @Override
     public String name() {
-        return this.name;
+        return name;
     }
 
-    /**
-     * Gets the extractor of this terminal.
-     * @return The extractor function
-     */
-    public UnaryOperator<Terminals, Output> extractor() {
-        return this.extractor;
-    }
-
-    /**
-     * Gets the return type of this terminal.
-     * @return The output type class
-     */
     @Override
-    public Class<Output> returnType() {
+    public TypeToken<R> returnType() {
         return returnType;
     }
 
-    /**
-     * Evaluates this terminal on the given inputs.
-     * @param input The terminal inputs
-     * @return The output value
-     */
     @Override
-    public Output evaluate(Terminals input) {
-        return this.extractor.produce(input);
+    public <U> U visit(TreeVisitor<T, R, U> visitor) {
+        return visitor.terminal(this);
     }
 
     @Override
-    public Stream<Node<Terminals, ?, ?, ?, ?>> stream() {
+    public <U> U visit(TreeVisitorUnknownReturnType<T, U> visitor) {
+        return visitor.terminal(this);
+    }
+
+    @Override
+    public Stream<Node<T, ?, ?>> stream() {
         return Stream.of(this);
     }
 
     @Override
     public int depth() {
-        return 0;
+        return 1;
     }
+
     @Override
-    public int numChildren() {
-        return 0;
+    public int size() {
+        return 1;
+    }
+
+    @SuppressWarnings("unchecked")
+    @Override
+    public <NewR> Optional<Terminal<T, NewR>> castToReturnType(
+            TypeToken<NewR> returnType
+    ) {
+        if (TypeAlignmentChecker.castIsSafe(
+                this.returnType,
+                returnType
+        )) {
+            return Optional.of((Terminal<T, NewR>) this);
+        }
+
+        return Optional.empty();
+    }
+
+    @SuppressWarnings("unchecked")
+    @Override
+    public <NewR> Terminal<T, NewR> castToReturnTypeOrThrow(TypeToken<NewR> returnType) {
+        TypeAlignmentChecker.ensureCastIsSafe(
+                this.returnType,
+                returnType
+        );
+        return (Terminal<T, NewR>) this;
+    }
+
+    @Override
+    public int numTerminals() {
+        return 1;
     }
 }

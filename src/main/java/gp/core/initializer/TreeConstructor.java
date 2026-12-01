@@ -1,20 +1,26 @@
 package gp.core.initializer;
 
+import com.google.common.reflect.TypeToken;
 import gp.core.breeder.SimpleSelectionMechanism;
-import gp.impl.selectors.random.RandomSampler;
-import gp.impl.individual.tree.ImmutableNode;
+import gp.core.primitive_set.PrimitiveSet;
 import gp.impl.individual.tree.Node;
-import utils.random.RandomSource;
+import gp.impl.individual.tree.NodeCreator;
+import gp.impl.selector.random.RandomSampler;
+import util.random.RandomSource;
 
+import java.util.Objects;
 import java.util.Optional;
+
 
 /**
  * Interface for constructing genetic programming trees recursively.
+ *
  * @param <T> The terminal input type
  * @param <R> The return/output type
  */
-public interface TreeConstructor<T, R>
-    extends IndividualInitialiser<ImmutableNode<T, ?, R, ?, ?>> {
+public interface TreeConstructor<T, R> extends IndividualInitialiser<
+        Node<T, R, ?>
+> {
     /**
      * Gets the random number generator.
      *
@@ -23,16 +29,17 @@ public interface TreeConstructor<T, R>
     RandomSource random();
 
     /**
-     * @return The selection mechanism for terminals.
-     *  By default picks a terminal uniformly.
      * @param <A> The return type of the terminals.
+     * @return The selection mechanism for terminals.
+     * By default, picks a terminal uniformly.
      */
     default <A> SimpleSelectionMechanism<TypedTerminal<T, A>> terminalSelector() {
-        return terminals -> RandomSampler.ofNonEmpty(terminals, this.random());
+        return terminals -> RandomSampler.ofNonEmpty(this.random(), terminals);
     }
 
     /**
      * Gets the primitive set, i.e. the map of terminals and non-terminals.
+     *
      * @return Map from return types to terminal lists.
      */
     PrimitiveSet<T> primitiveSet();
@@ -55,63 +62,37 @@ public interface TreeConstructor<T, R>
      * successful
      */
     default <ReturnType> Optional<
-        ImmutableNode<T, ?, ReturnType, ?, ?>
+            Node<T, ReturnType, ?>
     > recursivelyConstructIndividual(
-        final int currentDepth,
-        final Class<ReturnType> returnType
+            final int currentDepth,
+            final TypeToken<ReturnType> returnType
     ) {
         if (shouldTerminate(currentDepth)) {
             return RandomSampler.sample(
                     this.primitiveSet().terminalsOfType(returnType),
                     this.random()
             ).map(term -> Node.term(
-                term.name(), term.terminal(), term.returnType()
+                    term.name(), term.terminal(), term.returnType()
             ));
         }
 
+        final TreeConstructor<T, R> constructor = this;
         return RandomSampler.sample(
                 this.primitiveSet().validNonTerminals(returnType),
                 this.random()
-        ).flatMap(nonTerm -> buildNonTerminal(
-                nonTerm, currentDepth
+        ).flatMap(n -> n.function().toNode(
+                n.name(),
+                new NodeCreator<T>() {
+                    @Override
+                    public <NewR> Optional<Node<T, NewR, ?>> createNode(
+                            TypeToken<NewR> returnType
+                    ) {
+                        return constructor.recursivelyConstructIndividual(
+                                currentDepth + 1,
+                                Objects.requireNonNull(returnType)
+                        );
+                    }
+                }
         ));
-    }
-
-    /**
-     * Create a non-terminal node.
-     * @param typedNonTerminal The typed non-terminal to create a node for.
-     * @param currentDepth The current depth in the tree.
-     * @return An optional containing the constructed node if successful.
-     * @param <I> The input type for the non-terminal.
-     * @param <ReturnType> The return type of the non-terminal.
-     */
-    default <I, ReturnType> Optional<
-        ImmutableNode<T, ?, ReturnType, ?, ?>
-    > buildNonTerminal(
-        TypedNonTerminal<I, ReturnType> typedNonTerminal,
-        int currentDepth
-    ) {
-        @SuppressWarnings("unchecked")
-        final ImmutableNode<T, ?, I, ?, ?>[] children = (ImmutableNode<T, ?, I, ?, ?>[])
-            new ImmutableNode[typedNonTerminal.nonTerminal().arity()];
-        for (int i = 0; i < typedNonTerminal.nonTerminal().arity(); i++) {
-            final var child = recursivelyConstructIndividual(
-                    currentDepth + 1,
-                    typedNonTerminal.inputType()
-            );
-            if (child.isEmpty()) {
-                return Optional.empty();
-            }
-            children[i] = child.get();
-        }
-
-        return Optional.of(Node.nonTerm(
-                typedNonTerminal.name(),
-                typedNonTerminal.nonTerminal(),
-                children,
-                typedNonTerminal.inputType(),
-                typedNonTerminal.returnType()
-        ));
-
     }
 }

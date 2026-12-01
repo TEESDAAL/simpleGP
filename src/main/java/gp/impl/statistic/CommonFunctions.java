@@ -1,7 +1,7 @@
 package gp.impl.statistic;
 
 import gp.core.statistic.Statistic;
-import utils.Preconditions;
+import util.Preconditions;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -11,33 +11,41 @@ import java.util.function.Function;
 /**
  * Common collection-to-double aggregations.
  */
-public enum CommonFunctions implements CollectToDouble<Double> {
-    /** Mean aggregation. */
+public enum CommonFunctions implements CollectToDouble<Number> {
+    /**
+     * Mean aggregation.
+     */
     MEAN {
         @Override
-        public double applyAsDouble(Collection<Double> numbers) {
+        public double applyAsDouble(Collection<Number> numbers) {
             return mean(numbers);
         }
     },
-    /** Standard deviation aggregation. */
+    /**
+     * Standard deviation aggregation.
+     */
     STD {
         @Override
-        public double applyAsDouble(Collection<Double> numbers) {
+        public double applyAsDouble(Collection<Number> numbers) {
             return std(numbers);
         }
     },
-    /** Median aggregation. */
+    /**
+     * Median aggregation.
+     */
     MEDIAN {
         @Override
-        public double applyAsDouble(Collection<Double> numbers) {
+        public double applyAsDouble(Collection<Number> numbers) {
             return median(numbers);
         }
     },
-    /** Mode aggregation. */
+    /**
+     * Mode aggregation.
+     */
     MODE {
         @Override
-        public double applyAsDouble(Collection<Double> numbers) {
-            return mode(numbers);
+        public double applyAsDouble(Collection<Number> numbers) {
+            return mode(numbers).doubleValue();
         }
     };
 
@@ -51,7 +59,9 @@ public enum CommonFunctions implements CollectToDouble<Double> {
         return numbers.stream()
                 .mapToDouble(Number::doubleValue)
                 .average()
-                .orElse(0.0);
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Cannot take the average of an empty collection"
+                ));
     }
 
     /**
@@ -60,7 +70,7 @@ public enum CommonFunctions implements CollectToDouble<Double> {
      * @param numbers the numbers to measure
      * @return the standard deviation
      */
-    public static double std(Collection<? extends Number> numbers) {
+    public static double std(Collection<Number> numbers) {
         final double average = mean(numbers);
         return Math.sqrt(
                 numbers.stream()
@@ -76,7 +86,7 @@ public enum CommonFunctions implements CollectToDouble<Double> {
      * @return the median value
      */
     public static double median(Collection<? extends Number> numbers) {
-        Preconditions.assertFalse(
+        Preconditions.ensureFalse(
                 numbers.isEmpty(),
                 "Cannot get the median of an empty collection"
         );
@@ -99,11 +109,11 @@ public enum CommonFunctions implements CollectToDouble<Double> {
      * Computes the most common number in the collection.
      *
      * @param numbers the numbers to count
-     * @param <N> the number type
+     * @param <N>     the number type
      * @return the mode value
      */
     public static <N extends Number> N mode(Collection<N> numbers) {
-        Preconditions.assertFalse(
+        Preconditions.ensureFalse(
                 numbers.isEmpty(),
                 "Cannot get the mode of an empty collection"
         );
@@ -128,10 +138,10 @@ public enum CommonFunctions implements CollectToDouble<Double> {
      * Converts the aggregation into a statistic over a population.
      *
      * @param converter the value extractor
-     * @param <I> the population item type
+     * @param <I>       the population item type
      * @return a statistic that applies this aggregation
      */
-    public <I> Statistic<I, Double> toStatistic(Function<I, Double> converter) {
+    public <I> Statistic<I, Double> toStatistic(Function<I, Number> converter) {
         return population -> this.apply(population.stream().map(converter).toList());
     }
 }

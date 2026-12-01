@@ -1,46 +1,48 @@
 package performance;
 
 import example.function_approximation.DefaultInitialiser;
-import gp.Population;
-import gp.core.initializer.PrimitiveSet;
-import gp.core.initializer.PrimitiveSetBuilder;
-import gp.impl.initializers.Initializers;
+import gp.core.primitive_set.PrimitiveSet;
+import gp.core.primitive_set.PrimitiveSetBuilder;
 import org.junit.jupiter.api.Test;
-import utils.Pair;
-import utils.Repeat;
-import utils.RepeatTest;
-import utils.operators.Operator;
-import utils.random.RandomSource;
+import util.DataPoint;
+import util.Repeat;
+import util.random.RandomSource;
 
-import java.util.Random;
+import static gp.impl.individual.tree.tree_utils.CommonTypeTokens.ANY;
+import static gp.impl.individual.tree.tree_utils.CommonTypeTokens.DOUBLE;
+import static gp.impl.individual.tree.tree_utils.CommonTypeTokens.STR;
 
 public class TestNodeEvaluationPerformance {
-    PrimitiveSet<Double> primitiveSet = PrimitiveSetBuilder.<Double>empty()
-        .addUncachedTerminal("x", x -> x, Double.class)
-        .addUncachedTerminal("square", x -> x*x, Double.class)
-        .addNonTerminal("max", Operator.bin(Math::max), Double.class, Double.class)
-        .addNonTerminal("min", Operator.bin(Math::min), Double.class, Double.class)
-        .addNonTerminal("neg", Operator.unary(x -> -x), Double.class, Double.class)
-        .addNonTerminal("toStr", Operator.unary(Object::toString), Object.class, String.class)
-        .build();
+    final PrimitiveSet<DataPoint<Double, Double>> primitiveSet =
+            PrimitiveSetBuilder.<DataPoint<Double, Double>>empty()
+            .addUncachedTerminal("x", DataPoint::x, DOUBLE)
+            .addUncachedTerminal("y", DataPoint::y, DOUBLE)
+            .addNonTerminal("max", Math::max, DOUBLE, DOUBLE, DOUBLE)
+            .addNonTerminal("min", Math::min, DOUBLE, DOUBLE, DOUBLE)
+            .addNonTerminal("neg", x -> -x, DOUBLE, DOUBLE)
+            .addNonTerminal("toStr", Object::toString, ANY, STR)
+            .build();
     @Test
     public void checkNodeEvaluationTimes() {
         final RandomSource rand = RandomSource.of(12);
-        final var pop = new DefaultInitialiser(rand, primitiveSet).initialize();
+        final var pop =
+                new DefaultInitialiser<>(
+            rand, primitiveSet, STR, 7
+        ).initialize();
         System.out.println("WARMUP");
         Repeat.of(
             100,
-            () -> pop.individuals().forEach(p -> p.evaluate(Pair.of(
+            () -> pop.individuals().forEach(p -> p.evaluate(DataPoint.of(
                 rand.nextDouble(-10, 10),
-                rand.nextDouble(-10, 10))
-            ))
+                rand.nextDouble(-10, 10)
+            )))
         );
 
         final long start = System.currentTimeMillis();
         final int testEvals = 1000;
         Repeat.of(
             1000,
-            () -> pop.individuals().forEach(p -> p.evaluate(Pair.of(
+            () -> pop.individuals().forEach(p -> p.evaluate(DataPoint.of(
                 rand.nextDouble(-10, 10),
                 rand.nextDouble(-10, 10))
             ))

@@ -1,7 +1,6 @@
 package gp.core.fitness;
 
-import utils.Pair;
-import utils.stream_utils.StreamZipper;
+import util.stream_util.StreamZipper;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -14,18 +13,29 @@ import java.util.function.Function;
 
 /**
  * A fitness composed of multiple single-objective fitness values.
+ * Doesn't implement DirectlyComparableFitness because we should rank
+ *  them based on pareto-rank which depends on the whole population
  *
  * @param <Self> the concrete multi-objective fitness type
  */
 public interface MultiObjectiveFitness<
         Self extends MultiObjectiveFitness<Self>
 > extends Fitness<Self> {
+
+
     /**
      * Gets the list of single-objective fitness values.
      *
      * @return the list of single-objective fitness values
      */
     List<SingleObjectiveFitness> fitnesses();
+
+    /**
+     * @return the number of objectives in this multiObjectiveFitness.
+     */
+    default int numObjectives() {
+        return fitnesses().size();
+    }
 
     /**
      * Gets the single-objective fitness value at the specified index.
@@ -44,14 +54,13 @@ public interface MultiObjectiveFitness<
      * @param other the other fitness
      * @return the comparison result
      */
-    @Override
-    default Comparison compareWith(Self other) {
+    default Comparison paretoComparison(Self other) {
         assert this.fitnesses().size() == other.fitnesses().size();
 
-        final List<Comparison> comparisons = StreamZipper.zip(
-                this.fitnesses().stream(),
-                other.fitnesses().stream(),
-                SingleObjectiveFitness::compareWith
+        final List<Comparison> comparisons = StreamZipper.zipOrThrow(
+            this.fitnesses().stream(),
+            other.fitnesses().stream(),
+            SingleObjectiveFitness::compare
         ).distinct().toList();
 
         final boolean anyBetter = comparisons.contains(Comparison.BETTER);
@@ -74,7 +83,7 @@ public interface MultiObjectiveFitness<
      * @return true if this dominates the other
      */
     default boolean dominates(Self other) {
-        return switch (this.compareWith(other)) {
+        return switch (this.paretoComparison(other)) {
             case BETTER -> true;
             case WORSE, EQUAL -> false;
         };
@@ -87,7 +96,7 @@ public interface MultiObjectiveFitness<
      * @return true if this is dominated by the other
      */
     default boolean isDominatedBy(Self other) {
-        return switch (this.compareWith(other)) {
+        return switch (this.paretoComparison(other)) {
             case WORSE -> true;
             case BETTER, EQUAL -> false;
         };
@@ -101,7 +110,7 @@ public interface MultiObjectiveFitness<
      * @return true if neither fitness dominates the other
      */
     default boolean paretoEqual(Self other) {
-        return this.compareWith(other) == Comparison.EQUAL;
+        return this.paretoComparison(other) == Comparison.EQUAL;
     }
 
     /**
@@ -114,23 +123,24 @@ public interface MultiObjectiveFitness<
      * @return a list of individuals on the Pareto front
      */
     static <I, MOF extends MultiObjectiveFitness<MOF>> List<I> paretoFront(
-            final List<I> individuals,
-            final Function<I, MOF> extractor
+        List<I> individuals,
+        Function<I, MOF> extractor
     ) {
 
-        final List<Pair<I, MOF>> front = new ArrayList<>();
+        final List<AssessedIndividual<I, MOF>> front = new ArrayList<>();
         for (final I currentInd : individuals) {
             final MOF currentFitness = extractor.apply(currentInd);
             final boolean dominated = front.stream()
-                    .map(Pair::second)
+                    .map(AssessedIndividual::fitness)
                     .anyMatch(currentFitness::isDominatedBy);
+
             if (!dominated) {
-                front.removeIf(p -> currentFitness.dominates(p.second()));
-                front.add(Pair.of(currentInd, currentFitness));
+                front.removeIf(p -> currentFitness.dominates(p.fitness()));
+                front.add(new AssessedIndividual<>(currentInd, currentFitness));
             }
         }
 
-        return front.stream().map(Pair::first).toList();
+        return front.stream().map(AssessedIndividual::individual).toList();
     }
 
 
@@ -145,8 +155,7 @@ public interface MultiObjectiveFitness<
      * @return a map from rank to list of individuals with that rank,
      *     where rank 0 is the Pareto front
      */
-    static <I, MOF extends MultiObjectiveFitness<MOF>> Map<Integer, List<I>>
-    paretoRanks(
+    static <I, MOF extends MultiObjectiveFitness<MOF>> Map<Integer, List<I>> paretoRanks(
             final Collection<I> fitnesses,
             final Function<I, MOF> extractor
     ) {
@@ -207,3 +216,7 @@ public interface MultiObjectiveFitness<
     }
 }
 
+record AssessedIndividual<
+        I,
+        MOF extends MultiObjectiveFitness<MOF>
+>(I individual, MOF fitness) {}

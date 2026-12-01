@@ -1,176 +1,147 @@
 package gp.impl.individual.tree;
 
-import utils.operators.Operator;
-import utils.operators.UnaryOperator;
+import com.google.common.reflect.TypeToken;
+import gp.impl.individual.tree.non_terminals.BinaryNode;
+import gp.impl.individual.tree.non_terminals.QuaternaryNode;
+import gp.impl.individual.tree.non_terminals.TrinaryNode;
+import gp.impl.individual.tree.non_terminals.UnaryNode;
+import gp.impl.individual.tree.tree_utils.TreeVisitor;
+import gp.impl.individual.tree.tree_utils.TreeVisitorUnknownReturnType;
+import util.Updater;
+import util.typed_function.TypedBiFunction;
+import util.typed_function.TypedFunction;
+import util.typed_function.TypedQuadFunction;
+import util.typed_function.TypedTriFunction;
 
-import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/**
- * Represents a node in a genetic programming tree.
- * @param <Terminals> The type of terminal inputs
- * @param <Input> The input type for non-terminal nodes
- * @param <Output> The output type
- * @param <Mutable> The mutable variant of this node
- * @param <Immutable> The immutable variant of this node
- */
+record IntermediateExpression(String name, List<IntermediateExpression> children) {
+    static IntermediateExpression fromLispExpression(String lispExpression) {
+        throw new UnsupportedOperationException("TODO");
+    }
+}
+
 public sealed interface Node<
-    Terminals, Input, Output,
-    Mutable extends MutableNode<
-        Terminals, Input, Output, Mutable, Immutable
-    >,
-    Immutable extends ImmutableNode<
-        Terminals, Input, Output, Immutable, Mutable
-    >
-> permits Terminal, NonTerminal, MutableNode, ImmutableNode {
-
-    /**
-     * A helpful utility method to extract information from the tree.
-     * @param extractor The extractor to pull information from the tree.
-     * @return the output of the extractor applied to this node.
-     * @param <T> The return type of the extractor.
-     */
-    default <T> T extract(
-        final TreeExtractor<T> extractor
+        T, R,
+        Self extends Node<T, R, Self>
+> permits Terminal, NonTerminal {
+    static <T, R> Terminal<T, R> term(
+            String name,
+            Function<T, R> extractor,
+            TypeToken<R> returnType
     ) {
-        return switch (this) {
-            case final Terminal<?, ?> term -> extractor.terminal(term);
-            case final NonTerminal<?, ?, ?, ?> nonTerm -> extractor.nonTerminal(
-                nonTerm
-            );
-            default -> throw new IllegalStateException(
-                "This situation is provably impossible, "
-                    + "but for some reason java needs a case for it..."
-            );
-        };
+        return Terminal.of(
+                name,
+                extractor,
+                returnType
+        );
     }
 
-    /**
-     * @return The Lisp expression representing this tree.
-     */
-    default String getExpression() {
-        return this.extract(new LispString());
+    static <T, A, R> UnaryNode<T, A, R> unary(
+            String name,
+            TypedFunction<A, R> transformer,
+            Node<T, A, ?> inputNode
+    ) {
+        return UnaryNode.of(
+                name,
+                transformer,
+                inputNode
+        );
     }
 
-    /**
-     * @return The name of this node.
-     */
+    static <T, A, B, R> BinaryNode<T, A, B, R> bin(
+            String name,
+            TypedBiFunction<A, B, R> combiner,
+            Node<T, A, ?> leftChild,
+            Node<T, B, ?> rightChild
+    ) {
+        return BinaryNode.of(
+                name,
+                combiner,
+                leftChild,
+                rightChild
+        );
+    }
+
+    static <T, A, B, C, R> TrinaryNode<T, A, B, C, R> tri(
+            String name,
+            TypedTriFunction<A, B, C, R> combiner,
+            Node<T, A, ?> leftChild,
+            Node<T, B, ?> middleChild,
+            Node<T, C, ?> rightChild
+    ) {
+        return TrinaryNode.of(
+                name,
+                combiner,
+                leftChild,
+                middleChild,
+                rightChild
+        );
+    }
+
+    static <T, A, B, C, D, R> QuaternaryNode<T, A, B, C, D, R> tri(
+            String name,
+            TypedQuadFunction<A, B, C, D, R> combiner,
+            Node<T, A, ?> leftChild,
+            Node<T, B, ?> middleLeftChild,
+            Node<T, C, ?> middleRightChild,
+            Node<T, D, ?> rightChild
+    ) {
+        return QuaternaryNode.of(
+                name,
+                combiner,
+                leftChild,
+                middleLeftChild,
+                middleRightChild,
+                rightChild
+        );
+    }
+
+    Self self();
+
+    R evaluate(T terminals);
+
     String name();
+    Self withName(String newName);
+    default Self replaceName(Updater<String> updater) {
+        return this.withName(updater.apply(this.name()));
+    }
 
-    /**
-     * Returns a stream of all nodes in this subtree.
-     * @return A stream of all nodes
-     */
-    Stream<Node<Terminals, ?, ?, ?, ?>> stream();
+    TypeToken<R> returnType();
 
-    /**
-     * Gets the return type of this node.
-     * @return The class representing the output type
-     */
-    Class<Output> returnType();
+    <U> U visit(TreeVisitor<T, R, U> visitor);
+    <U> U visit(TreeVisitorUnknownReturnType<T, U> visitor);
 
-    /**
-     * Evaluates this node on the given terminal inputs.
-     * @param terminals The terminal inputs
-     * @return The output value
-     */
-    Output evaluate(Terminals terminals);
+    Stream<Node<T, ?, ?>> stream();
 
-//    List<Output> evaluateAll(List<Terminals> terminalsList);/
-    /**
-     * Creates a mutable copy of this node.
-     * @return A mutable copy
-     */
-    Mutable mutableCopy();
-
-    /**
-     * Creates an immutable copy of this node.
-     * @return An immutable copy
-     */
-    Immutable immutableCopy();
-
-    /**
-     * Returns the depth of this node in the tree.
-     * @return The depth (0 for terminals)
-     */
     int depth();
 
-    /**
-     * Return the total number of nodes in the subtree.
-     * @return the total number of nodes.
-     */
-    default int size() {
-        return this.extract(new TreeExtractor<>() {
+    int size();
+
+    default String toLispExpression() {
+        return this.visit(new TreeVisitor<>() {
             @Override
-            public Integer terminal(Terminal<?, ?> node) {
-                return 1;
+            public String terminal(Terminal<T, R> term) {
+                return term.name();
             }
 
             @Override
-            public Integer nonTerminal(NonTerminal<?, ?, ?, ?> node) {
-                return Arrays.stream(node.children).mapToInt(c -> c.extract(this)).sum();
+            public String nonTerminal(NonTerminal<T, R, ?> nonTerm) {
+                return nonTerm.name() + nonTerm.children().stream()
+                        .map(Node::toLispExpression)
+                        .collect(Collectors.joining(", ", "(", ")"));
             }
         });
     }
 
-    /**
-     * Creates a terminal node.
-     * @param <Term> The terminal type
-     * @param <Out> The output type
-     * @param name The name of the terminal
-     * @param extractor The function that extracts values from terminals
-     * @param returnType The output type class
-     * @return An immutable terminal node
-     */
-    static <Term, Out> ImmutableTerminal<Term, Out> term(
-        final String name,
-        final UnaryOperator<Term, Out> extractor,
-        final Class<Out> returnType
-    ) {
-        return ImmutableTerminal.of(name, extractor, returnType);
-    }
+    <NewR> Optional<? extends Node<T, NewR, ?>> castToReturnType(
+            TypeToken<NewR> returnType
+    );
+    <NewR> Node<T, NewR, ?> castToReturnTypeOrThrow(TypeToken<NewR> returnType);
 
-    /**
-     * Creates a non-terminal node.
-     * @param <Term> The terminal type
-     * @param <In> The input type
-     * @param <Out> The output type
-     * @param name The name of the non-terminal
-     * @param function The operator function
-     * @param children The child nodes
-     * @param inputType The input type class
-     * @param outputType The output type class
-     * @return An immutable non-terminal node
-     */
-    static <Term, In, Out> ImmutableNonTerminal<Term, In, Out> nonTerm(
-            final String name,
-            final Operator<In, Out> function,
-            final ImmutableNode<Term, ?, In, ?, ?>[] children,
-            final Class<In> inputType,
-            final Class<Out> outputType
-    ) {
-        return new ImmutableNonTerminal<>(
-                name, function, children, inputType, outputType
-        );
-    }
-
-    /**
-     * @return the number of children of this node. 0 for Terminals.
-     */
-    int numChildren();
-}
-
-class LispString implements TreeExtractor<String> {
-    @Override
-    public String terminal(final Terminal<?, ?> node) {
-        return node.name();
-    }
-
-    @Override
-    public String nonTerminal(final NonTerminal<?, ?, ?, ?> node) {
-        return node.name() + Arrays.stream(node.children)
-            .map(n -> n.extract(this))
-            .collect(Collectors.joining(", ", "(", ")"));
-    }
+    int numTerminals();
 }

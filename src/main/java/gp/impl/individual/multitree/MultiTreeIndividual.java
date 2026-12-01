@@ -1,35 +1,18 @@
 package gp.impl.individual.multitree;
 
+import gp.impl.genetic_operator.Lineaged;
 import gp.impl.individual.SingleTreeIndividual;
+import gp.impl.individual.lineage.Lineage;
+import util.sequence.Sequence;
 
-import java.util.List;
+import java.util.function.BiFunction;
 
-public interface MultiTreeIndividual<Self extends MultiTreeIndividual<Self>> {
+public interface MultiTreeIndividual<
+        Trees extends Sequence<SingleTreeIndividual<?, ?>>,
+        Self extends MultiTreeIndividual<Trees, Self>
+> extends Lineaged {
     default int numTrees() { return trees().size(); }
-    Self constructor(List<SingleTreeIndividual<?, ?>> trees);
-    List<SingleTreeIndividual<?, ?>> trees();
+    Lineage lineage();
+    Trees trees();
+    BiFunction<Trees, Lineage, Self> constructor();
 }
-
-interface BiTreeIndividual<
-    T1, R1,
-    T2, R2,
-    Self extends BiTreeIndividual<T1,R1, T2,R2,Self>
-    > extends MultiTreeIndividual<Self> {
-    SingleTreeIndividual<T1, R1> first();
-    SingleTreeIndividual<T2, R2> second();
-}
-
-
-interface TriTreeIndividual<
-    T1, R1,
-    T2, R2,
-    T3, R3,
-    Self extends TriTreeIndividual<T1,R1, T2,R2, T3,R3,Self>
-    > extends MultiTreeIndividual<Self> {
-    SingleTreeIndividual<T1, R1> first();
-    SingleTreeIndividual<T2, R2> second();
-    SingleTreeIndividual<T3, R3> third();
-}
-
-
-
