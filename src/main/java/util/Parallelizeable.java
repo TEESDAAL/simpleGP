@@ -82,7 +82,8 @@ public interface Parallelizeable {
     default <T> Stream<T> generateN(Supplier<T> supplier, int n) {
         return this.parallelize(
                 IntStream.range(0, n).boxed(),
-                ignored -> supplier.get());
+                _ -> supplier.get()
+        );
     }
 
     /**

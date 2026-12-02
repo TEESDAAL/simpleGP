@@ -7,28 +7,23 @@ import gp.impl.individual.tree.non_terminals.TrinaryNode;
 import gp.impl.individual.tree.non_terminals.UnaryNode;
 import gp.impl.individual.tree.tree_utils.TreeVisitor;
 import gp.impl.individual.tree.tree_utils.TreeVisitorUnknownReturnType;
+import util.Mutable;
 import util.Updater;
 import util.typed_function.TypedBiFunction;
 import util.typed_function.TypedFunction;
 import util.typed_function.TypedQuadFunction;
 import util.typed_function.TypedTriFunction;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-
-record IntermediateExpression(String name, List<IntermediateExpression> children) {
-    static IntermediateExpression fromLispExpression(String lispExpression) {
-        throw new UnsupportedOperationException("TODO");
-    }
-}
-
 public sealed interface Node<
         T, R,
         Self extends Node<T, R, Self>
 > permits Terminal, NonTerminal {
+    Mutable<Integer> CACHE_HITS = Mutable.of(0);
+
     static <T, R> Terminal<T, R> term(
             String name,
             Function<T, R> extractor,

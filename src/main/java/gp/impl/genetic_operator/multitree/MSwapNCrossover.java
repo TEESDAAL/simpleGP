@@ -95,34 +95,34 @@ public class MSwapNCrossover<
 
     @Override
     protected Duo<Trees> produceUntracked(
-            Trees parent1,
-            Trees parent2
+            Trees parentA,
+            Trees parentB
     ) {
         Preconditions.ensureTrue(
-                parent1.size() == parent2.size(),
+                parentA.size() == parentB.size(),
                 "Can only cross-over parents with the same number of trees"
         );
         Preconditions.ensureTrue(
-                nCrossover + mSwaps <= parent1.size(),
+                nCrossover + mSwaps <= parentA.size(),
                 "Must have at least 2 trees to perform swap crossover"
         );
         final int[] swapIndices = selectIndependentIndices(
                 random,
                 mSwaps,
-                parent1.size()
+                parentA.size()
         );
         final int[] crossoverIndices = selectIndependentIndices(
                 random,
                 nCrossover,
-                parent1.size(),
+                parentA.size(),
                 swapIndices
         );
 
         return swapAndCrossover(
                 swapIndices,
                 crossoverIndices,
-                parent1,
-                parent2
+                parentA,
+                parentB
         );
     }
 

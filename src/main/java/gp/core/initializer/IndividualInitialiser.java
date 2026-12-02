@@ -4,6 +4,7 @@ import gp.Population;
 import util.IndividualSet;
 import util.Parallelizeable;
 
+import java.util.ArrayList;
 import java.util.function.Function;
 
 /**
@@ -19,10 +20,15 @@ public interface IndividualInitialiser<I> extends Initialiser<I>, Parallelizeabl
      */
     @Override
     default Population<I> initialize() {
-        return Population.of(
-                this.generateN(this::createIndividual, this.populationSize())
-                        .toList()
-        );
+        final ArrayList<I> pop = new ArrayList<>(this.populationSize());
+        for (int i = 0; i < this.populationSize(); i++) {
+            pop.add(this.createIndividual());
+        }
+        return Population.of(pop);
+//        return Population.of(
+//                this.generateN(this::createIndividual, this.populationSize())
+//                        .toList()
+//        );
     }
 
     /**

@@ -41,8 +41,7 @@ public class InitialiserTest {
                             i,
                             100,
                             7,
-                            new TypeToken<String>() {
-                            }
+                            STR
                     ).initialize().individuals().size()
             );
         }

@@ -16,8 +16,8 @@ public abstract class BinaryGeneticOperator<
         Intermediate, I,
         Self
 > {
-    public final Sequence<I> produce(P parent1, P parent2) {
-        return produce(List.of(parent1, parent2));
+    public final Sequence<I> produce(P parentA, P parentB) {
+        return produce(List.of(parentA, parentB));
     }
 
     /**
@@ -35,8 +35,8 @@ public abstract class BinaryGeneticOperator<
     }
 
     protected abstract Sequence<Intermediate> produceUntracked(
-            PIntermediate first,
-            PIntermediate second
+            PIntermediate intermediateA,
+            PIntermediate intermediateB
     );
 
     @Override

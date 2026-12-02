@@ -36,7 +36,7 @@ public enum Initialisers {;
                 populationSize, maxTries, maxDepth,
                 returnType
         );
-        return grow.wrap(i -> SingleTreeIndividual.of(i, Lineage.progenitor(grow)));
+        return grow.wrap(tree -> SingleTreeIndividual.of(tree, Lineage.progenitor(grow)));
     }
 
     /**
@@ -64,7 +64,7 @@ public enum Initialisers {;
                 populationSize, maxTries, maxDepth,
                 returnType
         );
-        return full.wrap(i -> SingleTreeIndividual.of(i, Lineage.progenitor(full)));
+        return full.wrap(tree -> SingleTreeIndividual.of(tree, Lineage.progenitor(full)));
     }
 
     /**

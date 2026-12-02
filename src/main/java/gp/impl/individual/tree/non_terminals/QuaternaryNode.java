@@ -5,54 +5,69 @@ import gp.impl.individual.tree.Node;
 import gp.impl.individual.tree.NonTerminal;
 import gp.impl.individual.tree.tree_utils.TreeVisitorUnknownReturnType;
 import util.Updater;
-import util.sequence.impls.Quartet;
 import util.sequence.Sequence;
+import util.sequence.impls.Quartet;
 import util.typed_function.TypedQuadFunction;
 
-import java.util.Objects;
 import java.util.Optional;
+import java.util.WeakHashMap;
 import java.util.function.Function;
 
 public final class QuaternaryNode<T, A, B, C, D, R> implements NonTerminal<
         T, R,
         QuaternaryNode<T, A, B, C, D, R>
 > {
+    record QuaternaryNodeKey<T, A, B, C, D, R>(
+            String name,
+            TypedQuadFunction<A, B, C, D, R> combiner,
+            Node<T, A, ?> leftChild,
+            Node<T, B, ?> middleLeftChild,
+            Node<T, C, ?> middleRightChild,
+            Node<T, D, ?> rightChild
+    ) {}
+
+    private static final WeakHashMap<
+            QuaternaryNodeKey<?, ?, ?, ?, ?, ?>,
+            QuaternaryNode<?, ?, ?, ?, ?, ?>
+    > WEAK_CACHE = new WeakHashMap<>();
+
     private final String name;
     private final TypedQuadFunction<A, B, C, D, R> combiner;
-    private final Node<T, A, ?> left;
-    private final Node<T, B, ?> middleLeft;
-    private final Node<T, C, ?> middleRight;
-    private final Node<T, D, ?> right;
+    private final Node<T, A, ?> leftChild;
+    private final Node<T, B, ?> middleLeftChild;
+    private final Node<T, C, ?> middleRightChild;
+    private final Node<T, D, ?> rightChild;
     private final int depth;
     private final int size;
 
     private QuaternaryNode(
             String name,
             TypedQuadFunction<A, B, C, D, R> combiner,
-            Node<T, A, ?> left,
-            Node<T, B, ?> middleLeft,
-            Node<T, C, ?> middleRight,
-            Node<T, D, ?> right
+            Node<T, A, ?> leftChild,
+            Node<T, B, ?> middleLeftChild,
+            Node<T, C, ?> middleRightChild,
+            Node<T, D, ?> rightChild
     ) {
         this.name = name;
         this.combiner = combiner;
-        this.left = left;
-        this.middleLeft = middleLeft;
-        this.middleRight = middleRight;
-        this.right = right;
-        this.size = left.size()
-                    + middleLeft.size()
-                    + middleRight.size()
-                    + right.size()
+        this.leftChild = leftChild;
+        this.middleLeftChild = middleLeftChild;
+        this.middleRightChild = middleRightChild;
+        this.rightChild = rightChild;
+        this.size = leftChild.size()
+                    + middleLeftChild.size()
+                    + middleRightChild.size()
+                    + rightChild.size()
                     + 1;
         this.depth = Math.max(
-                left.depth(), Math.max(
-                        middleLeft.depth(),
-                        Math.max(middleRight.depth(), right.depth())
+                leftChild.depth(), Math.max(
+                        middleLeftChild.depth(),
+                        Math.max(middleRightChild.depth(), rightChild.depth())
                 )
         ) + 1;
     }
 
+    @SuppressWarnings("unchecked")
     public static <T, A, B, C, D, R> QuaternaryNode<T, A, B, C, D, R> of(
             String name,
             TypedQuadFunction<A, B, C, D, R> combiner,
@@ -61,19 +76,34 @@ public final class QuaternaryNode<T, A, B, C, D, R> implements NonTerminal<
             Node<T, C, ?> middleRight,
             Node<T, D, ?> right
     ) {
-        return new QuaternaryNode<>(
-                name,
-                combiner,
-                left,
-                middleLeft,
-                middleRight,
-                right
+        return (QuaternaryNode<T, A, B, C, D, R>) WEAK_CACHE.computeIfAbsent(
+                new QuaternaryNodeKey<>(
+                        name,
+                        combiner,
+                        left,
+                        middleLeft,
+                        middleRight,
+                        right
+                ),
+                _ -> new QuaternaryNode<>(
+                    name,
+                    combiner,
+                    left,
+                    middleLeft,
+                    middleRight,
+                    right
+                )
         );
     }
 
     @Override
     public Quartet<? extends Node<T, ?, ?>> children() {
-        return Quartet.of(left, middleLeft, middleRight, right);
+        return Quartet.of(
+                leftChild,
+                middleLeftChild,
+                middleRightChild,
+                rightChild
+        );
     }
 
     @Override
@@ -82,16 +112,18 @@ public final class QuaternaryNode<T, A, B, C, D, R> implements NonTerminal<
             int index
     ) {
         return switch (index) {
-            case 0 -> child.castToReturnType(left.returnType()).map(
-                    this::withLeft);
-            case 1 ->
-                    child.castToReturnType(middleLeft.returnType()).map(
-                            this::withMiddleLeft);
-            case 2 ->
-                    child.castToReturnType(middleRight.returnType()).map(
-                            this::withMiddleRight);
-            case 3 -> child.castToReturnType(right.returnType()).map(
-                    this::withRight);
+            case 0 -> child.castToReturnType(leftChild.returnType()).map(
+                    this::withLeft
+            );
+            case 1 -> child.castToReturnType(middleLeftChild.returnType()).map(
+                    this::withMiddleLeft
+            );
+            case 2 -> child.castToReturnType(middleRightChild.returnType()).map(
+                    this::withMiddleRight
+            );
+            case 3 -> child.castToReturnType(rightChild.returnType()).map(
+                    this::withRight
+            );
             default -> Optional.empty();
         };
     }
@@ -102,15 +134,17 @@ public final class QuaternaryNode<T, A, B, C, D, R> implements NonTerminal<
             int index
     ) {
         return switch (index) {
-            case 0 -> this.withLeft(child.castToReturnTypeOrThrow(left.returnType()));
+            case 0 -> this.withLeft(child.castToReturnTypeOrThrow(
+                    leftChild.returnType()
+            ));
             case 1 -> this.withMiddleLeft(child.castToReturnTypeOrThrow(
-                    middleLeft.returnType()
+                    middleLeftChild.returnType()
             ));
             case 2 -> this.withMiddleRight(child.castToReturnTypeOrThrow(
-                    middleRight.returnType()
+                    middleRightChild.returnType()
             ));
             case 3 -> this.withRight(child.castToReturnTypeOrThrow(
-                    right.returnType()
+                    rightChild.returnType()
             ));
             default -> throw new IndexOutOfBoundsException(
                     "Index "
@@ -144,10 +178,10 @@ public final class QuaternaryNode<T, A, B, C, D, R> implements NonTerminal<
     @Override
     public R evaluate(T terminals) {
         return combiner.apply(
-                left.evaluate(terminals),
-                middleLeft.evaluate(terminals),
-                middleRight.evaluate(terminals),
-                right.evaluate(terminals)
+                leftChild.evaluate(terminals),
+                middleLeftChild.evaluate(terminals),
+                middleRightChild.evaluate(terminals),
+                rightChild.evaluate(terminals)
         );
     }
 
@@ -201,29 +235,29 @@ public final class QuaternaryNode<T, A, B, C, D, R> implements NonTerminal<
     }
 
     public Node<T, A, ?> left() {
-        return left;
+        return leftChild;
     }
 
     public Node<T, B, ?> middleLeft() {
-        return middleLeft;
+        return middleLeftChild;
     }
 
     public Node<T, C, ?> middleRight() {
-        return middleRight;
+        return middleRightChild;
     }
 
     public Node<T, D, ?> right() {
-        return right;
+        return rightChild;
     }
 
     public QuaternaryNode<T, A, B, C, D, R> withName(String newName) {
         return QuaternaryNode.of(
                 newName,
                 this.combiner,
-                this.left,
-                this.middleLeft,
-                this.middleRight,
-                this.right
+                this.leftChild,
+                this.middleLeftChild,
+                this.middleRightChild,
+                this.rightChild
         );
     }
 
@@ -237,10 +271,10 @@ public final class QuaternaryNode<T, A, B, C, D, R> implements NonTerminal<
         return QuaternaryNode.of(
                 this.name,
                 newCombiner,
-                this.left,
-                this.middleLeft,
-                this.middleRight,
-                this.right
+                this.leftChild,
+                this.middleLeftChild,
+                this.middleRightChild,
+                this.rightChild
         );
     }
 
@@ -258,16 +292,16 @@ public final class QuaternaryNode<T, A, B, C, D, R> implements NonTerminal<
                 this.name,
                 this.combiner,
                 newLeft,
-                this.middleLeft,
-                this.middleRight,
-                this.right
+                this.middleLeftChild,
+                this.middleRightChild,
+                this.rightChild
         );
     }
 
     public QuaternaryNode<T, A, B, C, D, R> replaceLeft(
             Function<Node<T, A, ?>, Node<T, A, ?>> updater
     ) {
-        return this.withLeft(updater.apply(this.left));
+        return this.withLeft(updater.apply(this.leftChild));
     }
 
     public QuaternaryNode<T, A, B, C, D, R> withMiddleLeft(
@@ -276,17 +310,17 @@ public final class QuaternaryNode<T, A, B, C, D, R> implements NonTerminal<
         return QuaternaryNode.of(
                 this.name,
                 this.combiner,
-                this.left,
+                this.leftChild,
                 newMiddleLeft,
-                this.middleRight,
-                this.right
+                this.middleRightChild,
+                this.rightChild
         );
     }
 
     public QuaternaryNode<T, A, B, C, D, R> replaceMiddleLeft(
             Function<Node<T, B, ?>, Node<T, B, ?>> updater
     ) {
-        return this.withMiddleLeft(updater.apply(this.middleLeft));
+        return this.withMiddleLeft(updater.apply(this.middleLeftChild));
     }
 
     public QuaternaryNode<T, A, B, C, D, R> withMiddleRight(
@@ -295,26 +329,26 @@ public final class QuaternaryNode<T, A, B, C, D, R> implements NonTerminal<
         return QuaternaryNode.of(
                 this.name,
                 this.combiner,
-                this.left,
-                this.middleLeft,
+                this.leftChild,
+                this.middleLeftChild,
                 newMiddleRight,
-                this.right
+                this.rightChild
         );
     }
 
     public QuaternaryNode<T, A, B, C, D, R> replaceMiddleRight(
             Function<Node<T, C, ?>, Node<T, C, ?>> updater
     ) {
-        return this.withMiddleRight(updater.apply(this.middleRight));
+        return this.withMiddleRight(updater.apply(this.middleRightChild));
     }
 
     public QuaternaryNode<T, A, B, C, D, R> withRight(Node<T, D, ?> newRight) {
         return QuaternaryNode.of(
                 this.name,
                 this.combiner,
-                this.left,
-                this.middleLeft,
-                this.middleRight,
+                this.leftChild,
+                this.middleLeftChild,
+                this.middleRightChild,
                 newRight
         );
     }
@@ -322,7 +356,7 @@ public final class QuaternaryNode<T, A, B, C, D, R> implements NonTerminal<
     public QuaternaryNode<T, A, B, C, D, R> replaceRight(
             Function<Node<T, D, ?>, Node<T, D, ?>> updater
     ) {
-        return this.withRight(updater.apply(this.right));
+        return this.withRight(updater.apply(this.rightChild));
     }
 
     @SuppressWarnings("unchecked")
@@ -337,44 +371,15 @@ public final class QuaternaryNode<T, A, B, C, D, R> implements NonTerminal<
         return (QuaternaryNode<T, A, B, C, D, NewR>) this;
     }
 
-    @Override
-    public boolean equals(Object obj) {
-        if (obj == this) {
-            return true;
-        }
-        if (obj == null || obj.getClass() != this.getClass()) {
-            return false;
-        }
-        final var that = (QuaternaryNode<?, ?, ?, ?, ?, ?>) obj;
-        return Objects.equals(this.name, that.name)
-               && Objects.equals(this.combiner, that.combiner)
-               && Objects.equals(this.left, that.left)
-               && Objects.equals(this.middleLeft, that.middleLeft)
-               && Objects.equals(this.middleRight, that.middleRight)
-               && Objects.equals(this.right, that.right);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(
-                name,
-                combiner,
-                left,
-                middleLeft,
-                middleRight,
-                right
-        );
-    }
 
     @Override
     public String toString() {
         return "QuaternaryNode["
                + "name=" + name + ", "
                + "combiner=" + combiner + ", "
-               + "left=" + left + ", "
-               + "middleLeft=" + middleLeft + ", "
-               + "middleRight=" + middleRight + ", "
-               + "right=" + right + ']';
+               + "left=" + leftChild + ", "
+               + "middleLeft=" + middleLeftChild + ", "
+               + "middleRight=" + middleRightChild + ", "
+               + "right=" + rightChild + ']';
     }
-
 }

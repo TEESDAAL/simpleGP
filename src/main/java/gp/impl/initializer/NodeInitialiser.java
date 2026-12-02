@@ -143,8 +143,7 @@ public record NodeInitialiser<T, R>(
      * {@link #maxTries} attempts
      */
     @Override
-    public Node<T, R, ?> createIndividual()
-            throws IndividualCreationException {
+    public Node<T, R, ?> createIndividual() throws IndividualCreationException {
         return Repeat.untilSuccess(
                 maxTries,
                 _ -> this.recursivelyConstructIndividual(
