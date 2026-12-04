@@ -11,7 +11,7 @@ import java.util.function.Function;
  * @param first  The first value in the pair
  * @param second The second value in the pair
  */
-public record Triple<A, B, C>(A first, B second, C third) {
+public record Triple<A, B, C>(A first, B second, C third) implements Tuple {
 
     /**
      * Creates a new pair with the given values.
@@ -124,5 +124,10 @@ public record Triple<A, B, C>(A first, B second, C third) {
             final Function<? super C, ? extends V> thirdMapper
     ) {
         return new Triple<>(this.first, this.second, thirdMapper.apply(this.third));
+    }
+
+    @Override
+    public int size() {
+        return 3;
     }
 }

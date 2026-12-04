@@ -21,8 +21,9 @@ public enum TypeAlignmentChecker {;
         // Warning: type erasure may cause this be incorrect
         Preconditions.ensureTrue(
                 StreamZipper.zipOrThrow(
-                        inputList.stream(), inputTypes.stream(),
-                        (v, c) -> v.getClass().isAssignableFrom(c.getRawType())
+                        inputList.stream(),
+                        inputTypes.stream(),
+                        (inputValue, type) -> type.isSupertypeOf(inputValue.getClass())
                 ).allMatch(t -> t),
                 () -> "Types do not line up, expected: "
                       + inputTypes + ", but got: "
