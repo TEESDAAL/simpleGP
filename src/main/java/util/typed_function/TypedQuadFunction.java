@@ -75,10 +75,12 @@ public interface TypedQuadFunction<A, B, C, D, R>
 
     @Override
     default TypedQuadFunction<A, B, C, D, R> cached() {
-        final Map<Quadruple<A, B, C, D>, R> cache = new ConcurrentHashMap<>();
+        final Map<Quadruple<Object, A, B, C, D>, R> cache = new ConcurrentHashMap<>();
         return new TypedQuadFunctionImpl<>(
-                (a, b, c, d) -> cache.computeIfAbsent(
-                        Quadruple.of(a, b, c, d), p -> p.reduce(this)
+                // I don't know why I have to cast to an R?
+                (a, b, c, d) -> (R) cache.<R>computeIfAbsent(
+                        Quadruple.of(a, b, c, d),
+                        p -> (R) this.apply(p.first(), p.second(), p.third(), p.fourth())
                 ),
                 leftType(),
                 middleLeftType(),

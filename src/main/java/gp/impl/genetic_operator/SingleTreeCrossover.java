@@ -2,6 +2,8 @@ package gp.impl.genetic_operator;
 
 import gp.impl.genetic_operator.crossover.Crossover;
 import gp.impl.genetic_operator.crossover.ProbabilisticValidNodeCounter;
+import gp.impl.genetic_operator.unit.MaxDepth;
+import gp.impl.genetic_operator.unit.MaxTries;
 import gp.impl.individual.SingleTreeIndividual;
 import gp.impl.individual.lineage.Lineage;
 import gp.impl.individual.tree.Node;
@@ -30,8 +32,8 @@ public final class SingleTreeCrossover<T, Out> extends Crossover<
      */
     public SingleTreeCrossover(
             RandomSource random,
-            int maxTries,
-            int maxDepth,
+            MaxTries maxTries,
+            MaxDepth maxDepth,
             ProbabilisticValidNodeCounter<T> nodeCounter
     ) {
         super(maxTries, maxDepth, nodeCounter, random);

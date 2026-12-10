@@ -4,6 +4,9 @@ import com.google.common.reflect.TypeToken;
 import gp.core.initializer.IndividualCreationException;
 import gp.core.initializer.TreeConstructor;
 import gp.core.primitive_set.PrimitiveSet;
+import gp.impl.genetic_operator.unit.MaxDepth;
+import gp.impl.genetic_operator.unit.MaxTries;
+import gp.impl.genetic_operator.unit.PopulationSize;
 import gp.impl.individual.tree.Node;
 import util.Preconditions;
 import util.Repeat;
@@ -30,9 +33,10 @@ public record NodeInitialiser<T, R>(
         RandomSource random,
         PrimitiveSet<T> primitiveSet,
         IntPredicate shouldTerminate,
-        int populationSize,
-        int maxTries,
-        int maxDepth,
+        @Override
+        PopulationSize populationSize,
+        MaxTries maxTries,
+        MaxDepth maxDepth,
         TypeToken<R> returnType
 ) implements TreeConstructor<T, R> {
 
@@ -49,21 +53,11 @@ public record NodeInitialiser<T, R>(
                         "RandomSource", random,
                         "PrimitiveSet", primitiveSet,
                         "Termination Function", shouldTerminate,
-                        "Return Type", returnType
+                        "Return Type", returnType,
+                        "Population Size", populationSize,
+                        "Max tries", maxTries,
+                        "MaxDepth", maxDepth
                 )
-        );
-
-        Preconditions.ensureTrue(
-                maxDepth >= 0, "Max depth must be non-negative"
-        );
-
-        Preconditions.ensureTrue(
-                populationSize >= 0,
-                "Population size must be non-negative"
-        );
-
-        Preconditions.ensureTrue(
-                maxTries > 0, "Max tries must be positive"
         );
     }
 
@@ -84,14 +78,15 @@ public record NodeInitialiser<T, R>(
     static <T, R> NodeInitialiser<T, R> full(
             RandomSource random,
             PrimitiveSet<T> primitiveSet,
-            int populationSize,
-            int maxTries,
-            int maxDepth,
+            PopulationSize populationSize,
+            MaxTries maxTries,
+            MaxDepth maxDepth,
             TypeToken<R> returnType
     ) {
+        final int unwrappedMaxDepth = maxDepth.maxDepth();
         return new NodeInitialiser<>(
                 random, primitiveSet,
-                depth -> depth >= maxDepth - 1,
+                depth -> depth + 1 >= unwrappedMaxDepth,
                 populationSize, maxTries, maxDepth,
                 returnType
         );
@@ -113,16 +108,17 @@ public record NodeInitialiser<T, R>(
     public static <T, R> NodeInitialiser<T, R> grow(
             RandomSource random,
             PrimitiveSet<T> primitiveSet,
-            int populationSize,
-            int maxTries,
-            int maxDepth,
+            PopulationSize populationSize,
+            MaxTries maxTries,
+            MaxDepth maxDepth,
             TypeToken<R> returnType
     ) {
         final double probabilityOfSamplingTerminal
                 = primitiveSet.numTerminals() / (double) primitiveSet.size();
+        final int unwrapedMaxDepth = maxDepth.maxDepth();
         return new NodeInitialiser<>(
                 random, primitiveSet,
-                depth -> depth >= maxDepth
+                depth -> depth >= unwrapedMaxDepth
                          || random.nextDouble()
                             < probabilityOfSamplingTerminal,
                 populationSize, maxTries, maxDepth,
@@ -145,7 +141,7 @@ public record NodeInitialiser<T, R>(
     @Override
     public Node<T, R, ?> createIndividual() throws IndividualCreationException {
         return Repeat.untilSuccess(
-                maxTries,
+                maxTries.maxTries(),
                 _ -> this.recursivelyConstructIndividual(
                         0,
                         returnType

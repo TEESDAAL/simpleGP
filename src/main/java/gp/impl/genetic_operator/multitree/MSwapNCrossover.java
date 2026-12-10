@@ -1,22 +1,31 @@
 package gp.impl.genetic_operator.multitree;
 
 import gp.impl.genetic_operator.BinaryGeneticOperator;
+import gp.impl.genetic_operator.Lineaged;
 import gp.impl.genetic_operator.SimpleGeneticOperator;
 import gp.impl.genetic_operator.SingleTreeCrossover;
 import gp.impl.genetic_operator.crossover.CommonNodeCounts;
 import gp.impl.genetic_operator.crossover.ProbabilisticValidNodeCounter;
+import gp.impl.genetic_operator.unit.MaxDepth;
+import gp.impl.genetic_operator.unit.MaxTries;
 import gp.impl.individual.SingleTreeIndividual;
 import gp.impl.individual.lineage.Lineage;
 import gp.impl.individual.multitree.MultiTreeIndividual;
 import util.ArrayUtils;
+import util.EvilFunction;
 import util.Preconditions;
+import util.Tuple;
 import util.random.RandomSource;
 import util.sequence.Sequence;
 import util.sequence.impls.Duo;
-import util.sequence.utils.SequenceUpdater;
 
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.stream.IntStream;
 
 /**
@@ -28,23 +37,21 @@ import java.util.stream.IntStream;
  * @param <I>     The type of individual to return afterward.
  */
 public class MSwapNCrossover<
-        Trees extends Sequence<SingleTreeIndividual<?, ?>>,
+        Ind extends SingleTreeIndividual<?, ?>,
+        Trees extends Tuple<Ind, Trees>,
         I extends MultiTreeIndividual<Trees, I>
 > extends BinaryGeneticOperator<
         I, Trees, Trees, I,
-        MSwapNCrossover<Trees, I>
+        MSwapNCrossover<Ind, Trees, I>
 > implements SimpleGeneticOperator<I> {
     private final RandomSource random;
 
-    private final SingleTreeCrossover<Object, Object> crossover;
+    // please don't break my types...
+    private final SingleTreeCrossover crossover;
     private final int mSwaps;
     private final int nCrossover;
     private final BiFunction<Trees, Lineage, I> constructor;
 
-    @SuppressWarnings("unchecked")
-    private <T, Out> SingleTreeCrossover<T, Out> crossover() {
-        return (SingleTreeCrossover<T, Out>) crossover;
-    }
 
     /**
      * Create a OneSwapOneCrossover operator.
@@ -53,8 +60,8 @@ public class MSwapNCrossover<
      */
     public MSwapNCrossover(
             RandomSource random,
-            int maxDepth,
-            int maxTries,
+            MaxDepth maxDepth,
+            MaxTries maxTries,
             int mSwaps,
             int nCrossover,
             ProbabilisticValidNodeCounter<?> nodeCounter,
@@ -67,16 +74,16 @@ public class MSwapNCrossover<
 
         this.crossover = new SingleTreeCrossover<>(
                 random,
-                maxDepth,
                 maxTries,
-                (ProbabilisticValidNodeCounter<Object>) nodeCounter
+                maxDepth,
+                nodeCounter
         );
     }
 
     public MSwapNCrossover(
             RandomSource random,
-            int maxDepth,
-            int maxTries,
+            MaxDepth maxDepth,
+            MaxTries maxTries,
             int mSwaps,
             int nCrossover,
             BiFunction<Trees, Lineage, I> constructor
@@ -106,21 +113,19 @@ public class MSwapNCrossover<
                 nCrossover + mSwaps <= parentA.size(),
                 "Must have at least 2 trees to perform swap crossover"
         );
-        final int[] swapIndices = selectIndependentIndices(
+        final int[] independentIndices = selectIndependentIndices(
                 random,
-                mSwaps,
+                mSwaps + nCrossover,
                 parentA.size()
-        );
-        final int[] crossoverIndices = selectIndependentIndices(
-                random,
-                nCrossover,
-                parentA.size(),
-                swapIndices
         );
 
         return swapAndCrossover(
-                swapIndices,
-                crossoverIndices,
+                Arrays.copyOfRange(independentIndices, 0, mSwaps),
+                Arrays.copyOfRange(
+                        independentIndices,
+                        mSwaps,
+                        independentIndices.length
+                ),
                 parentA,
                 parentB
         );
@@ -129,62 +134,33 @@ public class MSwapNCrossover<
     private Duo<Trees> swapAndCrossover(
             int[] swapIndices,
             int[] crossoverIndices,
-            Trees parent1,
-            Trees parent2
+            Trees parentA,
+            Trees parentB
     ) {
-        final SequenceUpdater<
-                SingleTreeIndividual<?, ?>,
-                Trees
-        > parent1Trees = SequenceUpdater.of(parent1);
+        @SuppressWarnings("unchecked")
+        final List<Duo<Ind>> crossoverResults = Arrays.stream(crossoverIndices)
+                .mapToObj(i -> (Duo<Ind>) crossover.produce(
+                        parentA.getOrThrow(i),
+                        parentB.getOrThrow(i)
+                )).toList();
 
-        final SequenceUpdater<
-                SingleTreeIndividual<?, ?>,
-                Trees
-        > parent2Trees = SequenceUpdater.of(parent2);
+        final Trees childA = parentA.map(new ApplySwapAndCrossover<>(
+                parentB,
+                crossoverIndices,
+                swapIndices,
+                crossoverResults.iterator(),
+                Duo::first
+        ));
 
-        swapTrees(swapIndices, parent1Trees, parent2Trees);
+        final Trees childB = parentA.map(new ApplySwapAndCrossover<>(
+                parentB,
+                crossoverIndices,
+                swapIndices,
+                crossoverResults.iterator(),
+                Duo::second
+        ));
 
-        crossoverTrees(crossoverIndices, parent1Trees, parent2Trees);
-
-        return Duo.of(
-                parent1Trees.applyUpdates(),
-                parent2Trees.applyUpdates()
-        );
-    }
-
-    private <SharedT, SharedR> void crossoverTrees(
-            int[] crossoverIndices,
-            SequenceUpdater<SingleTreeIndividual<?, ?>, Trees> parent1Trees,
-            SequenceUpdater<SingleTreeIndividual<?, ?>, Trees> parent2Trees
-    ) {
-        for (final int crossoverIndex : crossoverIndices) {
-            parent1Trees.to(crossoverIndex);
-            parent2Trees.to(crossoverIndex);
-
-            @SuppressWarnings("unchecked") final Sequence<
-                    SingleTreeIndividual<SharedT, SharedR>
-            > crossoverResults = this.<SharedT, SharedR>crossover().produce(
-                    (SingleTreeIndividual<SharedT, SharedR>) parent1Trees.get(),
-                    (SingleTreeIndividual<SharedT, SharedR>) parent1Trees.get()
-            );
-            parent1Trees.replace(crossoverResults.getOrThrow(0));
-            parent2Trees.replace(crossoverResults.getOrThrow(1));
-        }
-    }
-
-    private void swapTrees(
-            int[] swapIndices,
-            SequenceUpdater<SingleTreeIndividual<?, ?>, Trees> parent1Trees,
-            SequenceUpdater<SingleTreeIndividual<?, ?>, Trees> parent2Trees
-    ) {
-        for (final int swapIndex : swapIndices) {
-            parent1Trees.to(swapIndex);
-            parent2Trees.to(swapIndex);
-
-            final var temp = parent1Trees.get();
-            parent1Trees.replace(parent2Trees.get());
-            parent2Trees.replace(temp);
-        }
+        return Duo.of(childA, childB);
     }
 
     static int[] selectIndependentIndices(
@@ -222,43 +198,6 @@ public class MSwapNCrossover<
     }
 
 
-    private static int[] selectIndependentIndices(
-            RandomSource random,
-            int numIndices,
-            int listSize,
-            int[] excludedIndices
-    ) {
-        Preconditions.ensureTrue(
-                listSize >= numIndices,
-                "Tried to select more indices than elements"
-        );
-        // very coarse measure of the ratio of indices to list size.
-        if (listSize / numIndices > 2) {
-            final int[] allIndices = IntStream.range(0, numIndices)
-                    .filter(i -> ArrayUtils.contains(
-                            excludedIndices,
-                            i
-                    ))
-                    .toArray();
-            ArrayUtils.shuffle(allIndices, random);
-            return Arrays.copyOf(allIndices, numIndices);
-        }
-
-        final int[] indices = new int[numIndices];
-        for (int i = 0; i < numIndices; i++) {
-            int index = random.nextInt(0, numIndices - i);
-            for (int j = 0; j < i; j++) {
-                // imagine we've popped out the indices
-                if (index >= indices[j]) {
-                    index += 1;
-                }
-            }
-            indices[i] = index;
-        }
-
-        return indices;
-    }
-
     @Override
     protected Trees unwrap(I i) {
         return i.trees();
@@ -270,5 +209,159 @@ public class MSwapNCrossover<
                 trees,
                 lineage
         );
+    }
+}
+
+
+
+/*
+MultiTreeOperatorBuilder.startFrom(random, MyIndividual::trees, MyIndividual::constructor)
+    .addExclus
+    .addSharedOperator(3, SubtreeMutation) //
+ */
+
+/*
+MultiTreeOperatorBuilder.startFrom(random, MyIndividual::trees, MyIndividual::constructor)
+    .addOperator(3, SubtreeMutation...)
+    .addOperator(3, Crossover ...)
+    .addOpera
+ */
+interface MultiTreeOperatorBuilder<
+        I extends Lineaged,
+        IntermediateForm
+> {
+    static <
+            I extends Lineaged,
+            IntermediateForm
+    > MultiTreeOperatorBuilder<I, IntermediateForm> startFrom(
+            RandomSource random,
+            Function<I, IntermediateForm> wrapper,
+            BiFunction<Lineage, IntermediateForm, I> unwrapper
+    ) {
+        throw new UnsupportedOperationException("TODO");
+    }
+    MultiTreeOperatorBuilder<I, IntermediateForm> addExclusiveOperator(
+            int treesToEffect,
+            SimpleGeneticOperator<IntermediateForm> operator
+    );
+
+
+    SimpleGeneticOperator<I> build();
+}
+
+final class MultiTreeOperatorBuilderImpl<
+        I extends MultiTreeIndividual<Trees, I>,
+        Trees extends Tuple<SingleTreeIndividual<?, ?>, Trees>
+> implements MultiTreeOperatorBuilder<I, Trees> {
+    private final RandomSource random;
+    private final Function<I, Trees> unwrapper;
+    private final BiFunction<Trees, Lineage, I> wrapper;
+    private final Map<SimpleGeneticOperator<Trees>, Integer> operators = new HashMap<>();
+    int totalTreesOperatedOn = 0;
+    MultiTreeOperatorBuilderImpl(
+            RandomSource random,
+            Function<I, Trees> unwrapper,
+            BiFunction<Trees, Lineage, I> wrapper
+    ) {
+        this.random = random;
+        this.unwrapper = unwrapper;
+        this.wrapper = wrapper;
+    }
+
+
+    @Override
+    public MultiTreeOperatorBuilder<I, Trees> addExclusiveOperator(
+            int treesToEffect,
+            SimpleGeneticOperator<Trees> operator
+    ) {
+        Preconditions.ensureFalse(
+                operators.containsKey(operator),
+                "Operator "+operator+" is already in builder"
+        );
+        totalTreesOperatedOn += treesToEffect;
+        operators.put(operator, treesToEffect);
+        return this;
+    }
+
+    @Override
+    public BuiltOperator<I, Trees> build() {
+        return new BuiltOperator<>() {
+            @Override
+            protected Trees unwrap(I i) {
+                return unwrapper.apply(i);
+            }
+
+            @Override
+            protected I wrap(
+                    Trees trees,
+                    Lineage lineage
+            ) {
+                return wrapper.apply(trees, lineage);
+            }
+
+            @Override
+            protected Sequence<Trees> produceUntracked(
+                    Trees intermediateA,
+                    Trees intermediateB
+            ) {
+                throw new UnsupportedOperationException("TODO");
+            }
+        };
+    }
+}
+
+
+
+abstract class BuiltOperator<
+        I extends Lineaged,
+        Intermediate
+> extends BinaryGeneticOperator<
+        I,
+        Intermediate,
+        Intermediate,
+        I,
+        BuiltOperator<I, Intermediate>
+> implements SimpleGeneticOperator<I> {}
+
+class ApplySwapAndCrossover<
+        Ind,
+        Trees extends Tuple<Ind, Trees>
+> implements EvilFunction<Ind> {
+    final Trees otherParent;
+    final int[] crossoverIndices;
+    final int[] swapIndices;
+
+    final Iterator<Duo<Ind>> crossoverResults;
+    final Function<Duo<Ind>, Ind> childSelector;
+
+    ApplySwapAndCrossover(
+            Trees otherParent,
+            int[] crossoverIndices,
+            int[] swapIndices,
+            Iterator<Duo<Ind>> crossoverResults,
+            Function<Duo<Ind>, Ind> childSelector
+    ) {
+        this.otherParent = otherParent;
+        this.crossoverIndices = crossoverIndices;
+        this.swapIndices = swapIndices;
+        this.crossoverResults = crossoverResults;
+        this.childSelector = childSelector;
+    }
+
+    @SuppressWarnings("unchecked")
+    public <S extends Ind> S apply(int index, S individual) {
+        if (ArrayUtils.contains(swapIndices, index)) {
+            // We require that swapped trees
+            // MUST be type compatible at the same index...
+            return (S) otherParent.getOrThrow(index);
+        }
+
+        if (ArrayUtils.contains(crossoverIndices, index)) {
+            // We require that swapped trees
+            // MUST be type compatible at the same index...
+            return (S) childSelector.apply(crossoverResults.next());
+        }
+
+        return individual;
     }
 }

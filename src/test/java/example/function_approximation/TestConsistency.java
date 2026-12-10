@@ -3,8 +3,10 @@ package example.function_approximation;
 import com.google.common.reflect.TypeToken;
 import example.function_approximation.parameters.DoubleNonTerminals;
 import example.function_approximation.parameters.initial.ParameterBuilder;
+import gp.core.fitness.Goal;
 import gp.core.primitive_set.PrimitiveSet;
 import gp.core.primitive_set.PrimitiveSetBuilder;
+import gp.impl.genetic_operator.unit.MaxDepth;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,12 +37,12 @@ public class TestConsistency {
             System.out.println("Run "+i);
             final SourceOfRandom rand = new SourceOfRandom(42);
 
-            final var params = ParameterBuilder.<DataPoint<Double, Double>, Double>of()
+            final var params = ParameterBuilder.<DataPoint<Double, Double>, Double, Goal.Minimise>of()
                 .initializer(new DefaultInitialiser<>(
                         rand.get(),
                         primitiveSet,
                         returnType,
-                        7
+                        MaxDepth.of(7)
                 ))
                 .breeder(new DefaultBreeder<>(rand.get(), primitiveSet, 10))
                 .testEvaluator(new DefaultAssessor(rand.get(), 10))
@@ -73,12 +75,12 @@ public class TestConsistency {
         for (int i = 0; i < 10; i++) {
             System.out.println("Run " + i);
             final SourceOfRandom rand = new SourceOfRandom(i);
-            final var params = ParameterBuilder.<DataPoint<Double, Double>, Double>of()
+            final var params = ParameterBuilder.<DataPoint<Double, Double>, Double, Goal.Minimise>of()
                 .initializer(new DefaultInitialiser<>(
                         rand.get(),
                         primitiveSet,
                         returnType,
-                        7
+                        MaxDepth.of(7)
                 ))
                 .breeder(new DefaultBreeder<>(
                         rand.get(),

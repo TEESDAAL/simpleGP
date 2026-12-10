@@ -1,6 +1,7 @@
 package gp.impl.initializer;
 
 import gp.core.initializer.IndividualInitialiser;
+import gp.impl.genetic_operator.unit.PopulationSize;
 import gp.impl.individual.SingleTreeIndividual;
 import gp.impl.selector.random.RandomSampler;
 import util.random.RandomSource;
@@ -24,7 +25,7 @@ import java.util.function.IntFunction;
 public record ProbabilisticRampedHalfAndHalf<T, Out>(
         RandomSource random,
         int maxDepth,
-        int populationSize,
+        PopulationSize populationSize,
         IntFunction<IndividualInitialiser<SingleTreeIndividual<T, Out>>> grow,
         IntFunction<IndividualInitialiser<SingleTreeIndividual<T, Out>>> full
 ) implements IndividualInitialiser<SingleTreeIndividual<T, Out>> {

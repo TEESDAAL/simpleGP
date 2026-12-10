@@ -1,7 +1,10 @@
 package gp.impl.genetic_operator.mutation;
 
+import com.google.common.reflect.TypeToken;
 import gp.core.primitive_set.PrimitiveSet;
 import gp.impl.genetic_operator.SimpleGeneticOperator;
+import gp.impl.genetic_operator.unit.MaxDepth;
+import gp.impl.genetic_operator.unit.MaxTries;
 import gp.impl.individual.SingleTreeIndividual;
 import gp.impl.individual.lineage.Lineage;
 import gp.impl.individual.tree.Node;
@@ -17,16 +20,17 @@ public class SingleTreeSubtreeMutation<T, Out> extends SubtreeMutation<
     /**
      * @param random       The random number generator
      * @param primitiveSet The set of terminals and non-terminals.
-     * @param depthLimit   Maximum depth for generated subtrees
-     * @param attemptLimit Maximum attempts to generate a valid subtree
+     * @param maxDepth     Maximum depth for generated subtrees
+     * @param maxTries     Maximum attempts to generate a valid subtree
      */
     public SingleTreeSubtreeMutation(
             RandomSource random,
             PrimitiveSet<T> primitiveSet,
-            int depthLimit,
-            int attemptLimit
+            MaxDepth maxDepth,
+            MaxTries maxTries,
+            TypeToken<Out> rootReturnType
     ) {
-        super(random, primitiveSet, depthLimit, attemptLimit);
+        super(random, primitiveSet, maxDepth, maxTries, rootReturnType);
     }
 
     @Override

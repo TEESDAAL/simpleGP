@@ -9,7 +9,11 @@ import util.random.RandomSource;
 
 import java.util.function.BiFunction;
 
-public class DefaultAssessor implements IndividualAssessor<DataPoint<Double, Double>, Double, SingleTreeIndividual<DataPoint<Double, Double>, Double>, SingleObjectiveFitness> {
+public class DefaultAssessor implements IndividualAssessor<
+        DataPoint<Double, Double>, Double,
+        SingleTreeIndividual<DataPoint<Double, Double>, Double>,
+        SingleObjectiveFitness<Goal.Minimise>
+> {
     final RandomSource random;
     final BiFunction<Double, Double, Double> targetFunction;
     final int numSamples;
@@ -25,13 +29,13 @@ public class DefaultAssessor implements IndividualAssessor<DataPoint<Double, Dou
 
 
     @Override
-    public SingleObjectiveFitness assessIndividual(SingleTreeIndividual<DataPoint<Double, Double>, Double> individual) {
+    public SingleObjectiveFitness<Goal.Minimise> assessIndividual(SingleTreeIndividual<DataPoint<Double, Double>, Double> individual) {
         double sum = 0.0;
         double expectedResult;
         double result;
         double currentX;
         double currentY;
-        for (int y=0;y<100;y++) {
+        for (int y=0; y<100; y++) {
             currentX = random.nextDouble(-Math.PI, Math.PI);
             currentY = random.nextDouble(-Math.PI, Math.PI);
             expectedResult = Math.cos(currentY)*Math.exp(Math.sin(currentX));
@@ -40,7 +44,7 @@ public class DefaultAssessor implements IndividualAssessor<DataPoint<Double, Dou
             sum += result;
         }
 
-        return SingleObjectiveFitness.of(sum, Goal.MINIMIZE);
+        return SingleObjectiveFitness.of(sum, Goal.minimise());
     }
 
     @Override

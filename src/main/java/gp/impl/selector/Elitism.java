@@ -86,7 +86,8 @@ public record Elitism<
                 .fromPopulation(Population.of(items).map(AssessedIndividual::fitness));
 
         return () -> items.stream()
-                .sorted((e1, e2) -> fitnessComparator.compare(
+                // reversed to push the BEST items to the beginning
+                .sorted((e1, e2) -> fitnessComparator.reversed().compare(
                         e1.fitness(), e2.fitness()
                 )).limit(elitismCount)
                 .toList();

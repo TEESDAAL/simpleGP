@@ -1,21 +1,27 @@
 package gp.initializers;
 
-import com.google.common.reflect.TypeToken;
-import gp.core.initializer.IndividualCreationException;
 import gp.core.primitive_set.PrimitiveSet;
 import gp.core.primitive_set.PrimitiveSetBuilder;
+import gp.impl.genetic_operator.unit.MaxDepth;
+import gp.impl.genetic_operator.unit.MaxTries;
+import gp.impl.genetic_operator.unit.PopulationSize;
 import gp.impl.individual.SingleTreeIndividual;
 import gp.impl.initializer.Initialisers;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.DynamicContainer;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
 import util.random.RandomSource;
 import util.result.Result;
 
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-import static gp.impl.individual.tree.tree_utils.CommonTypeTokens.*;
+import static gp.impl.individual.tree.tree_utils.CommonTypeTokens.ANY;
+import static gp.impl.individual.tree.tree_utils.CommonTypeTokens.DOUBLE;
+import static gp.impl.individual.tree.tree_utils.CommonTypeTokens.STR;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 public class InitialiserTest {
     public static final int ITERATIONS = 2_000;
@@ -38,44 +44,14 @@ public class InitialiserTest {
                     i, Initialisers.full(
                             random,
                             primitiveSet,
-                            i,
-                            100,
-                            7,
+                            PopulationSize.of(i),
+                            MaxTries.of(100),
+                            MaxDepth.of(7),
                             STR
                     ).initialize().individuals().size()
             );
         }
         System.out.println("Time taken: " + (System.currentTimeMillis() - startTime) + "ms");
-    }
-
-    @Test
-    public void testIllegalMaxDepth() {
-        assertThrows(
-                IllegalArgumentException.class,
-                () -> Initialisers.grow(
-                        random,
-                        primitiveSet,
-                        100,
-                        100,
-                        -1,
-                        new TypeToken<String>() {
-                        }
-                ).initialize(),
-                "-1 should be an invalid max depth"
-        );
-        assertThrows(
-                IndividualCreationException.class,
-                () -> Initialisers.grow(
-                        random,
-                        primitiveSet,
-                        100,
-                        100,
-                        0,
-                        new TypeToken<String>() {
-                        }
-                ).initialize(),
-                "Should be able to construct a single-node tree"
-        );
     }
 
     @TestFactory
@@ -85,9 +61,9 @@ public class InitialiserTest {
             final var pop = Result.fromFunction(() -> Initialisers.full(
                     random,
                     primitiveSet,
-                    100,
-                    100,
-                    maxDepth,
+                    PopulationSize.of(100),
+                    MaxTries.of(100),
+                    MaxDepth.of(maxDepth),
                     STR
             ).initialize());
             return DynamicContainer.dynamicContainer(
@@ -102,7 +78,7 @@ public class InitialiserTest {
     private DynamicTest testDepthMatches(int index, int maxDepth, SingleTreeIndividual<?, ?> node) {
         return DynamicTest.dynamicTest(
                 "Individual " + index, () -> assertEquals(
-                        node.tree().depth(), maxDepth,
+                        maxDepth, node.tree().depth(),
                         "Expected tree: " + node
                                 + "\n to have a maxDepth of " + maxDepth
                                 + ", got " + node.tree().depth()

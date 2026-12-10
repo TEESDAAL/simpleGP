@@ -4,7 +4,7 @@ import gp.core.assessor.IndividualAssessor;
 import gp.core.fitness.SingleObjectiveFitness;
 import gp.core.individual.Individual;
 import gp.impl.fitness.DefaultMultiObjectiveFitness;
-import gp.impl.fitness.DefaultSingleObjectiveFitness;
+import gp.impl.fitness.SingleObjectiveFitnessImpl;
 
 import java.util.List;
 import java.util.function.Function;
@@ -33,7 +33,7 @@ public record MultiObjectiveAssessor<T, R, I extends Individual<T, R>>(
     public static <T, R, I extends Individual<T, R>> MultiObjectiveAssessor<
             T, R, I
             > of(
-            final List<Function<I, DefaultSingleObjectiveFitness>> evaluators
+            final List<Function<I, SingleObjectiveFitnessImpl>> evaluators
     ) {
         return new MultiObjectiveAssessor<>(
                 ind -> DefaultMultiObjectiveFitness.of(

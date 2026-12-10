@@ -1,28 +1,27 @@
 package gp.impl.genetic_operator.crossover;
 
-import com.google.common.reflect.TypeToken;
 import gp.core.individual.Individual;
 import gp.impl.genetic_operator.BinaryGeneticOperator;
+import gp.impl.genetic_operator.unit.MaxDepth;
+import gp.impl.genetic_operator.unit.MaxTries;
 import gp.impl.individual.tree.Node;
 import gp.impl.individual.tree.NonTerminal;
 import gp.impl.individual.tree.Terminal;
 import gp.impl.individual.tree.tree_utils.Context;
 import gp.impl.individual.tree.tree_utils.Path;
-import gp.impl.individual.tree.tree_utils.Root;
 import gp.impl.individual.tree.tree_utils.TreeVisitor;
-import gp.impl.individual.tree.tree_utils.TreeVisitorUnknownReturnType;
 import gp.impl.individual.tree.tree_utils.Zipper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import util.OptionUtils;
-import util.Preconditions;
 import util.Repeat;
 import util.random.RandomSource;
 import util.sequence.impls.Duo;
 
-import java.util.ArrayList;
 import java.util.Objects;
 import java.util.Optional;
+
+import static util.Utils.boolToInt;
+
 
 public abstract class Crossover<
         T, Out,
@@ -45,21 +44,13 @@ public abstract class Crossover<
     private final RandomSource random;
 
     public Crossover(
-            int maxTries,
-            int maxDepth,
+            MaxTries maxTries,
+            MaxDepth maxDepth,
             ProbabilisticValidNodeCounter<T> counter,
             RandomSource random
     ) {
-        Preconditions.ensureTrue(
-                maxDepth >= 1,
-                "The max Depth has to include at least 1 node."
-        );
-        Preconditions.ensureTrue(
-                maxTries >= 1,
-                "We must be able to try to produce an individual at least 1 time."
-        );
-        this.maxDepth = maxDepth;
-        this.maxTries = maxTries;
+        this.maxDepth = maxDepth.maxDepth();
+        this.maxTries = maxTries.maxTries();
         this.counter = Objects.requireNonNull(counter, "counter");
         this.random = Objects.requireNonNull(random, "random");
     }
@@ -99,7 +90,7 @@ public abstract class Crossover<
                 parent2
         ).flatMap(
                 zippers -> zippers.reduce(
-                        (z1, z2) -> swapSubtrees(
+                        (z1, z2) -> CrossoverUtils.swapSubtrees(
                                 z1,
                                 z2,
                                 parent1.returnType(),
@@ -118,7 +109,7 @@ public abstract class Crossover<
     ) {
         final Optional<
                 PathToNode
-        > optionalFirstCrossoverPoint = samplePathToRandomMutationPoint(
+        > optionalFirstCrossoverPoint = CrossoverUtils.samplePathToRandomMutationPoint(
                 random,
                 parent1,
                 validNodeCounter.chooseSampler()
@@ -136,7 +127,9 @@ public abstract class Crossover<
         );
 
         final var secondCounter = validNodeCounter.chooseSampler();
-        final Optional<PathToNode> secondCrossOverPoint = samplePathToRandomMutationPoint(
+        final Optional<
+                PathToNode
+        > secondCrossOverPoint = CrossoverUtils.samplePathToRandomMutationPoint(
                 random,
                 parent2,
                 new ValidNodeCounter<>() {
@@ -186,11 +179,11 @@ public abstract class Crossover<
                         return secondCounter.isValidNode(
                                 context,
                                 node
-                        ) && Crossover.isValidSwap(
+                        ) && CrossoverUtils.isValidSwap(
                                 node,
                                 firstCrossoverPoint.focus(),
                                 firstCrossoverPoint.context()
-                        ) && Crossover.isValidSwap(
+                        ) && CrossoverUtils.isValidSwap(
                                 firstCrossoverPoint.focus(),
                                 node,
                                 context
@@ -206,173 +199,17 @@ public abstract class Crossover<
         ));
     }
 
-    static <T> boolean isValidSwap(
-            Node<T, ?, ?> node,
-            Node<T, ?, ?> swapInto,
-            Context<T> context
-    ) {
-        return switch (context) {
-            case Root<T> _ -> node.returnType().isSubtypeOf(
-                    swapInto.returnType()
-            );
-            case Path<T> p -> node.returnType().isSubtypeOf(
-                    p.parent().inputTypes().getOrThrow(p.index())
-            );
-        };
-    }
-
-    public static <T> Optional<PathToNode> samplePathToRandomMutationPoint(
-            RandomSource random,
-            Node<T, ?, ?> parent,
-            ValidNodeCounter<T> validNodeCounter
-    ) {
-        final int numValidNodes = validNodeCounter.numValidNodes(
-                Context.root(),
-                parent
-        );
-        if (numValidNodes == 0) {
-            LOGGER.atDebug().addArgument(parent)
-                    .addArgument(validNodeCounter)
-                    .log(
-                            "There are no valid nodes for crossover in the node :{}"
-                            + "\n for the validNodeIdentifier: {}"
-                    );
-            return Optional.empty();
-        }
-
-        return recursivelyBuildPathToCrossoverPoint(
-                Context.root(),
-                random.nextInt(0, numValidNodes),
-                new ArrayList<>(),
-                parent,
-                validNodeCounter
-        ).map(PathToNode::new);
-    }
-
-
-    static <T> Optional<ArrayList<Integer>> recursivelyBuildPathToCrossoverPoint(
-            Context<T> context,
-            int desiredIndexInTree,
-            ArrayList<Integer> path,
-            Node<T, ?, ?> node,
-            ValidNodeCounter<T> validNodeCounter
-    ) {
-        final int validCounts = validNodeCounter.numValidNodes(
-                context,
-                node
-        );
-        if (validCounts == 0 || desiredIndexInTree >= validCounts) {
-            return Optional.empty();
-        }
-
-        final boolean rootIsValid = validNodeCounter.isValidNode(
-                context,
-                node
-        );
-
-        if (desiredIndexInTree == 0 && rootIsValid) {
-            return Optional.of(path);
-        }
-
-
-        return node.visit(new TreeVisitorUnknownReturnType<>() {
-            @Override
-            public Optional<ArrayList<Integer>> terminal(Terminal<T, ?> terminal) {
-                throw new IllegalStateException(
-                        "Reached a terminal with nodes still to select,"
-                        + " should be impossible"
-                );
-            }
-
-            @Override
-            public Optional<ArrayList<Integer>> nonTerminal(
-                    NonTerminal<T, ?, ?> nonTerminal
-            ) {
-                return getPathFromNonTerminal(
-                        context,
-                        nonTerminal,
-                        desiredIndexInTree - boolToInt(rootIsValid),
-                        validNodeCounter,
-                        path
-                );
-            }
-        });
-    }
-
-    static int boolToInt(boolean b) {
-        if (b) {
-            return 1;
-        }
-        return 0;
-    }
-
-    private static <T> Optional<ArrayList<Integer>> getPathFromNonTerminal(
-            Context<T> context,
-            NonTerminal<T, ?, ?> nonTerminal,
-            int desiredIndexInTree,
-            ValidNodeCounter<T> validNodeCounter,
-            ArrayList<Integer> path
-    ) {
-        int newIndex = desiredIndexInTree;
-
-        for (int i = 0; i < nonTerminal.children().size(); i++) {
-            final Node<T, ?, ?> child = nonTerminal.children().getOrThrow(i);
-            final Context<T> childContext = Context.path(nonTerminal, i, context);
-
-            final int validNodesInChild = validNodeCounter.numValidNodes(
-                    childContext,
-                    child
-            );
-            if (validNodesInChild > newIndex) {
-                path.add(i);
-                return recursivelyBuildPathToCrossoverPoint(
-                        childContext,
-                        newIndex,
-                        path,
-                        child,
-                        validNodeCounter
-                );
-            }
-            newIndex -= validNodesInChild;
-        }
-        throw new IllegalStateException("Ran out of nodes in tree");
-    }
-
-    static <T, Out> Optional<Duo<Node<T, Out, ?>>> swapSubtrees(
-            Zipper<T, ?> point1,
-            Zipper<T, ?> point2,
-            TypeToken<Out> parent1ReturnType,
-            TypeToken<Out> parent2ReturnType
-    ) {
-        return OptionUtils.and(
-                getChildFromCrossover(
-                        point1,
-                        point2,
-                        parent1ReturnType
-                ),
-                () -> getChildFromCrossover(
-                        point2,
-                        point1,
-                        parent2ReturnType
-                ),
-                Duo::of
-        );
-    }
-
-    private static <T, Out> Optional<Node<T, Out, ?>> getChildFromCrossover(
-            Zipper<T, ?> point1,
-            Zipper<T, ?> point2,
-            TypeToken<Out> returnType
-    ) {
-        return point1.replace(point2.focus())
-                .flatMap(z -> z.rebuild(returnType));
-    }
 
     protected Duo<Node<T, Out, ?>> onFailure(
             Node<T, Out, ?> parent1,
             Node<T, Out, ?> parent2
     ) {
-        return Duo.of(parent1, parent2);
+        throw new RuntimeException(
+                "Failed to crossover:\n"
+                + parent1
+                +"\n with \n"
+                + parent2
+        );
     }
 
     private static void logMaxAttemptsReached(

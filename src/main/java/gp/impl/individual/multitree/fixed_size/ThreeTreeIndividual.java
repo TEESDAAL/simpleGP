@@ -10,10 +10,11 @@ public interface ThreeTreeIndividual<
         T3, R3,
         Self extends ThreeTreeIndividual<T1, R1, T2, R2, T3, R3, Self>
 > extends MultiTreeIndividual<Triple<
+        SingleTreeIndividual<?, ?>,
         SingleTreeIndividual<T1, R1>,
         SingleTreeIndividual<T2, R2>,
         SingleTreeIndividual<T3, R3>
-    >, Self> {
+>, Self> {
     SingleTreeIndividual<T1, R1> first();
     SingleTreeIndividual<T2, R2> second();
     SingleTreeIndividual<T3, R3> third();
@@ -21,9 +22,10 @@ public interface ThreeTreeIndividual<
 
     @Override
     default Triple<
-        SingleTreeIndividual<T1, R1>,
-        SingleTreeIndividual<T2, R2>,
-        SingleTreeIndividual<T3, R3>
+            SingleTreeIndividual<?, ?>,
+            SingleTreeIndividual<T1, R1>,
+            SingleTreeIndividual<T2, R2>,
+            SingleTreeIndividual<T3, R3>
     > trees() {
         return Triple.of(this.first(), this.second(), this.third());
     }

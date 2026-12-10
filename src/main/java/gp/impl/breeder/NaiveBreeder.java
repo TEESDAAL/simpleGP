@@ -6,14 +6,16 @@ import gp.core.breeder.SimpleSelectionMechanism;
 import gp.core.fitness.Fitness;
 import gp.core.individual.AssessedIndividual;
 import gp.core.individual.Individual;
+import gp.core.selector.Sampler;
+import gp.impl.genetic_operator.unit.PopulationSize;
 import gp.impl.selector.Elitism;
 import util.Preconditions;
 import util.operator.Operator;
-import gp.core.selector.Sampler;
 import util.sequence.Sequence;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 
 /**
@@ -34,7 +36,7 @@ public record NaiveBreeder<
         T, R, I extends Individual<T, R>, F extends Fitness<F>
 >(
         Sampler<? extends Operator<I, Sequence<I>>> operatorDistribution,
-        int newPopulationSize,
+        PopulationSize newPopulationSize,
         SimpleSelectionMechanism<AssessedIndividual<T, R, I, F>> selectionMechanism,
         Elitism<T, R, I, F> elitism
 ) implements Breeder<AssessedIndividual<T, R, I, F>, I> {
@@ -46,14 +48,12 @@ public record NaiveBreeder<
      *                                  or if elitesToPreserve exceeds newPopulationSize.
      */
     public NaiveBreeder {
-        Preconditions.ensureTrue(
-                newPopulationSize >= 0,
-                "Desired size must be positive, got: " + newPopulationSize
-        );
-        Preconditions.ensureTrue(
-                selectionMechanism != null,
-                "Selection mechanism cannot be null"
-        );
+        Preconditions.ensureAllNonNull(Map.of(
+                "Operator Distribution", operatorDistribution,
+                "Population Size", newPopulationSize,
+                "Selection Mechanism", selectionMechanism,
+                "Elitism", elitism
+        ));
     }
 
 
@@ -64,11 +64,11 @@ public record NaiveBreeder<
         final Sampler<AssessedIndividual<T, R, I, F>> sampler = selectionMechanism
                 .selectorFrom(population.individuals());
 
-        List<I> nextGeneration = new ArrayList<>(this.newPopulationSize);
+        List<I> nextGeneration = new ArrayList<>(this.newPopulationSize.populationSize());
 
         addElites(nextGeneration, population);
 
-        while (nextGeneration.size() < this.newPopulationSize) {
+        while (nextGeneration.size() < this.newPopulationSize.populationSize()) {
             final Operator<I, Sequence<I>> operator = this.operatorDistribution.sample();
 
             operator.sampleFrom(
@@ -77,8 +77,11 @@ public record NaiveBreeder<
             ).forEach(nextGeneration::add);
         }
 
-        if (nextGeneration.size() > this.newPopulationSize) {
-            nextGeneration = nextGeneration.subList(0, this.newPopulationSize);
+        if (nextGeneration.size() > this.newPopulationSize.populationSize()) {
+            nextGeneration = nextGeneration.subList(
+                    0,
+                    this.newPopulationSize.populationSize()
+            );
         }
 
         return Population.of(

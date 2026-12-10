@@ -7,6 +7,7 @@ import gp.Population;
 import gp.TerminationCriterion;
 import gp.core.assessor.Assessor;
 import gp.core.breeder.Breeder;
+import gp.core.fitness.Goal;
 import gp.core.fitness.SingleObjectiveFitness;
 import gp.core.individual.AssessedIndividual;
 import gp.core.individual.Individual;
@@ -15,6 +16,7 @@ import gp.core.primitive_set.PrimitiveSet;
 import gp.core.primitive_set.PrimitiveSetBuilder;
 import gp.core.statistic.SideEffect;
 import gp.core.statistic.Statistic;
+import gp.impl.genetic_operator.unit.MaxDepth;
 import util.DataPoint;
 import util.random.SourceOfRandom;
 
@@ -35,13 +37,14 @@ import static gp.impl.individual.tree.tree_utils.CommonTypeTokens.DOUBLE;
  */
 public record FunctionApproximator<
         Ind extends Individual<DataPoint<Double, Double>, Double>,
-        E extends Assessor<DataPoint<Double, Double>, Double, Ind, SingleObjectiveFitness>
+        G extends Goal,
+        E extends Assessor<DataPoint<Double, Double>, Double, Ind, SingleObjectiveFitness<G>>
 >(
         Initialiser<Ind> initialiser,
         E trainEvaluator,
-        Breeder<AssessedIndividual<DataPoint<Double, Double>, Double, Ind, SingleObjectiveFitness>, Ind> breeder,
+        Breeder<AssessedIndividual<DataPoint<Double, Double>, Double, Ind, SingleObjectiveFitness<G>>, Ind> breeder,
         E testEvaluator,
-        Statistic<AssessedIndividual<DataPoint<Double, Double>, Double, Ind, SingleObjectiveFitness>, ?> postEvaluationStatistics
+        Statistic<AssessedIndividual<DataPoint<Double, Double>, Double, Ind, SingleObjectiveFitness<G>>, ?> postEvaluationStatistics
 ) {
 
     /**
@@ -56,12 +59,12 @@ public record FunctionApproximator<
                 .addAllNonTerminals(DoubleNonTerminals.all())
                 .build();
 
-        final var params = ParameterBuilder.<DataPoint<Double, Double>, Double>of()
+        final var params = ParameterBuilder.<DataPoint<Double, Double>, Double, Goal.Minimise>of()
                 .initializer(new DefaultInitialiser<>(
                         rand.get(),
                         primitiveSet,
                         DOUBLE,
-                        7
+                        MaxDepth.of(7)
                 ))
                 .breeder(new DefaultBreeder<>(
                         rand.get(), primitiveSet, 10
@@ -105,7 +108,7 @@ public record FunctionApproximator<
      * @param numGenerations The number of generations to train for
      * @return The final Population
      */
-    public Population<AssessedIndividual<DataPoint<Double, Double>, Double, Ind, SingleObjectiveFitness>> train(
+    public Population<AssessedIndividual<DataPoint<Double, Double>, Double, Ind, SingleObjectiveFitness<G>>> train(
             final int numGenerations
     ) {
 

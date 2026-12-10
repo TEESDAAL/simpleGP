@@ -4,7 +4,7 @@ import gp.core.fitness.Comparison;
 import gp.core.fitness.Goal;
 import gp.impl.fitness.DefaultMultiObjectiveFitness;
 import gp.core.fitness.MultiObjectiveFitness;
-import gp.impl.fitness.DefaultSingleObjectiveFitness;
+import gp.impl.fitness.SingleObjectiveFitnessImpl;
 import gp.core.fitness.SingleObjectiveFitness;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +23,7 @@ public class MultiObjectiveTests {
             Stream.of(2.0, 1.0), // rank 1
             Stream.of(1.5, 1.5)  // rank 1
         ).map(fs -> fs.map(
-            f -> (SingleObjectiveFitness) DefaultSingleObjectiveFitness.of(f, Goal.MINIMIZE)).toList()
+            f -> (SingleObjectiveFitness) SingleObjectiveFitnessImpl.of(f, Goal.minimise())).toList()
         ).map(DefaultMultiObjectiveFitness::of)
             .toList();
         final Map<Integer, List<DefaultMultiObjectiveFitness>> ranks = MultiObjectiveFitness.paretoRanks(fitnesses, i -> i);
@@ -75,7 +75,7 @@ public class MultiObjectiveTests {
             .mapToObj(_ -> IntStream
                 .range(0, 2)
                 .mapToObj(ignored -> random.nextInt(-100, 100))
-            ).map(fs -> fs.map(f -> DefaultSingleObjectiveFitness.of(Double.valueOf(f), Goal.MINIMIZE))
+            ).map(fs -> fs.map(f -> SingleObjectiveFitnessImpl.of(Double.valueOf(f), Goal.minimise()))
                 .map(SingleObjectiveFitness.class::cast)
                 .toList())
             .map(DefaultMultiObjectiveFitness::new)
@@ -86,4 +86,3 @@ public class MultiObjectiveTests {
 // Source - https://stackoverflow.com/a/35000727
 // Posted by Gili, modified by community. See post 'Timeline' for change history
 // Retrieved 2026-03-09, License - CC BY-SA 3.0
-

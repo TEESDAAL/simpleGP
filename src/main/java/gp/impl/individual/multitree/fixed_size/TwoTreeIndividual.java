@@ -10,6 +10,7 @@ public interface TwoTreeIndividual<
         T2, R2,
         Self extends TwoTreeIndividual<T1, R1, T2, R2, Self>
 > extends MultiTreeIndividual<Pair<
+        SingleTreeIndividual<?, ?>,
         SingleTreeIndividual<T1, R2>,
         SingleTreeIndividual<T2, R2>
 >, Self> {

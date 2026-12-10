@@ -3,7 +3,7 @@ package gp.impl.assessor;
 import gp.core.assessor.IndividualAssessor;
 import gp.core.fitness.Goal;
 import gp.core.individual.Individual;
-import gp.impl.fitness.DefaultSingleObjectiveFitness;
+import gp.impl.fitness.SingleObjectiveFitnessImpl;
 import gp.core.fitness.SingleObjectiveFitness;
 import gp.impl.individual.SingleTreeIndividual;
 
@@ -17,11 +17,15 @@ import java.util.function.Function;
  * @param <I>       The individual type
  * @param evaluator The function that evaluates individuals to produce fitness
  */
-public record SingleObjectiveAssessor<T, R, I extends Individual<T, R>>(
-        Function<I, SingleObjectiveFitness> evaluator
+public record SingleObjectiveAssessor<
+        T, R,
+        G extends Goal,
+        I extends Individual<T, R>
+>(
+        Function<I, SingleObjectiveFitness<G>> evaluator
 ) implements IndividualAssessor<
         T, R, I,
-        SingleObjectiveFitness
+        SingleObjectiveFitness<G>
 > {
     /**
      * Creates a single objective evaluator from an evaluation
@@ -33,14 +37,16 @@ public record SingleObjectiveAssessor<T, R, I extends Individual<T, R>>(
      * @param goal      The optimization goal
      * @return A new single objective evaluator
      */
-    public static <T, R> SingleObjectiveAssessor<
-            T, R, SingleTreeIndividual<T, R>
-            > of(
+    public static <T, R, G extends Goal> SingleObjectiveAssessor<
+            T, R,
+            G,
+            SingleTreeIndividual<T, R>
+    > of(
             Function<SingleTreeIndividual<T, R>, Double> evaluator,
-            Goal goal
+            G goal
     ) {
         return new SingleObjectiveAssessor<>(
-                ind -> DefaultSingleObjectiveFitness.of(evaluator.apply(ind), goal)
+                ind -> SingleObjectiveFitnessImpl.of(evaluator.apply(ind), goal)
         );
     }
 
@@ -51,7 +57,7 @@ public record SingleObjectiveAssessor<T, R, I extends Individual<T, R>>(
      * @return the evaluated fitness
      */
     @Override
-    public SingleObjectiveFitness assessIndividual(I individual) {
+    public SingleObjectiveFitness<G> assessIndividual(I individual) {
         return evaluator.apply(individual);
     }
 }

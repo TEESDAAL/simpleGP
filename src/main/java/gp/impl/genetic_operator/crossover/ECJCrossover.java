@@ -89,7 +89,7 @@ public abstract class ECJCrossover<
                 parent2
         ).flatMap(
                 zippers -> zippers.reduce(
-                        (z1, z2) -> Crossover.swapSubtrees(
+                        (z1, z2) -> CrossoverUtils.swapSubtrees(
                                 z1,
                                 z2,
                                 parent1.returnType(),
@@ -103,31 +103,21 @@ public abstract class ECJCrossover<
             RandomSource random,
             ProbabilisticValidNodeCounter<T> validNodeCounter,
             int maxDepth,
-            Node<T, ?, ?> parent1,
-            Node<T, ?, ?> parent2
+            Node<T, ?, ?> parentA,
+            Node<T, ?, ?> parentB
     ) {
-        final Optional<
-                PathToNode
-        > pathToFirstCrossoverPoint = Crossover.samplePathToRandomMutationPoint(
-                random,
-                parent1,
-                validNodeCounter.chooseSampler()
-        );
-
-        final Optional<
-                PathToNode
-        > pathToSecondCrossoverPoint = Crossover.samplePathToRandomMutationPoint(
-                random,
-                parent2,
-                validNodeCounter.chooseSampler()
-        );
         return OptionUtils.<Zipper<T, ?>, Zipper<T, ?>, Optional<Duo<Zipper<T,?>>>>and(
-                pathToFirstCrossoverPoint.map(
-                        path -> Zipper.fromPathOrThrow(parent1, path)
+                CrossoverUtils.sampleZipperAtRandomMutationPoint(
+                        random,
+                        parentA,
+                        validNodeCounter.chooseSampler()
                 ),
-                () -> pathToSecondCrossoverPoint.map(
-                        path -> Zipper.fromPathOrThrow(parent2, path)
+                () -> CrossoverUtils.sampleZipperAtRandomMutationPoint(
+                        random,
+                        parentB,
+                        validNodeCounter.chooseSampler()
                 ),
+
                 (crossoverPointFromA, crossoverPointFromB) -> {
                     if (!crossoverIsValid(
                             crossoverPointFromA,
@@ -151,11 +141,11 @@ public abstract class ECJCrossover<
     ) {
         final int depthOfLeftChild = firstCrossoverPoint.context().depthInTree();
         final int depthOfRightChild = secondCrossoverPoint.context().depthInTree();
-        return Crossover.isValidSwap(
+        return CrossoverUtils.isValidSwap(
                 secondCrossoverPoint.focus(),
                 firstCrossoverPoint.focus(),
                 firstCrossoverPoint.context()
-        ) && Crossover.isValidSwap(
+        ) && CrossoverUtils.isValidSwap(
                 firstCrossoverPoint.focus(),
                 secondCrossoverPoint.focus(),
                 secondCrossoverPoint.context()

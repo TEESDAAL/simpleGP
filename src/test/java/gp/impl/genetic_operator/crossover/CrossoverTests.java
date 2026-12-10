@@ -9,6 +9,7 @@ import org.junit.jupiter.api.RepetitionInfo;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import util.Utils;
 import util.random.RandomSource;
 import util.sequence.impls.Duo;
 import util.stream_util.Product;
@@ -18,7 +19,6 @@ import java.util.Optional;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-import static gp.impl.genetic_operator.crossover.Crossover.boolToInt;
 import static gp.impl.genetic_operator.crossover.CrossoverTestUtilities.grow;
 import static gp.impl.genetic_operator.crossover.CrossoverTestUtilities.medium1;
 import static gp.impl.genetic_operator.crossover.CrossoverTestUtilities.medium2;
@@ -123,7 +123,7 @@ public class CrossoverTests {
                                 Context<Void> context,
                                 Node<Void, ?, ?> node
                         ) {
-                            return boolToInt(context.depthInTree() == 0);
+                            return Utils.boolToInt(context.depthInTree() == 0);
                         }
 
                         @Override

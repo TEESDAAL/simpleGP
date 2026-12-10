@@ -34,6 +34,8 @@ public enum Comparison {
      * 1 if the comparison is greater,
      * -1 if the comparison is less,
      * 0 if the comparison is equal.
+     * Note: if using this for list ordering, by default the
+     * {@link Comparison#WORSE} individuals will be pushed to the front.
      *
      * @return The ordinal value
      */

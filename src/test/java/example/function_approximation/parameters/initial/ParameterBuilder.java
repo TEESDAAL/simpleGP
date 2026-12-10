@@ -2,8 +2,9 @@ package example.function_approximation.parameters.initial;
 
 import example.function_approximation.parameters.FunctionApproximationParameters;
 import gp.Population;
-import gp.core.breeder.Breeder;
 import gp.core.assessor.Assessor;
+import gp.core.breeder.Breeder;
+import gp.core.fitness.Goal;
 import gp.core.fitness.SingleObjectiveFitness;
 import gp.core.individual.AssessedIndividual;
 import gp.core.initializer.Initialiser;
@@ -16,52 +17,52 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-public class ParameterBuilder<X, Y> {
+public class ParameterBuilder<X, Y, G extends Goal> {
     private Initialiser<SingleTreeIndividual<X, Y>> initialiser;
     private Breeder<
-            AssessedIndividual<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness>,
+        AssessedIndividual<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness<G>>,
             SingleTreeIndividual<X, Y>
     > breeder;
-    private Assessor<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness> trainAssessor;
-    private Assessor<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness> testAssessor;
+    private Assessor<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness<G>> trainAssessor;
+    private Assessor<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness<G>> testAssessor;
     private final List<Statistic<AssessedIndividual<
-        X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness
+        X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness<G>
     >, ?>> statistics = new ArrayList<>();
 
-    public static <X, Y> ParameterBuilder<X, Y> of() {
+    public static <X, Y, G extends Goal> ParameterBuilder<X, Y, G> of() {
         return new ParameterBuilder<>();
     }
 
-    public ParameterBuilder<X, Y> initializer(Initialiser<SingleTreeIndividual<X, Y>> initialiser) {
+    public ParameterBuilder<X, Y, G> initializer(Initialiser<SingleTreeIndividual<X, Y>> initialiser) {
         this.initialiser = initialiser;
         return this;
     }
 
-    public ParameterBuilder<X, Y> breeder(
-            Breeder<AssessedIndividual<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness>, SingleTreeIndividual<X, Y>> breeder
+    public ParameterBuilder<X, Y, G> breeder(
+            Breeder<AssessedIndividual<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness<G>>, SingleTreeIndividual<X, Y>> breeder
     ) {
         this.breeder = breeder;
         return this;
     }
 
-    public ParameterBuilder<X, Y> trainEvaluator(
-        Assessor<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness> assessor
+    public ParameterBuilder<X, Y, G> trainEvaluator(
+        Assessor<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness<G>> assessor
     ) {
         this.trainAssessor = assessor;
         return this;
     }
 
-    public ParameterBuilder<X, Y> testEvaluator(
-        Assessor<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness> assessor
+    public ParameterBuilder<X, Y, G> testEvaluator(
+        Assessor<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness<G>> assessor
     ) {
         this.testAssessor = assessor;
         return this;
     }
-    public ParameterBuilder<X, Y> addStatistic(
+    public ParameterBuilder<X, Y, G> addStatistic(
         Statistic<AssessedIndividual<
                     X, Y,
                     SingleTreeIndividual<X, Y>,
-                    SingleObjectiveFitness
+                    SingleObjectiveFitness<G>
                 >, ?> statistic
     ) {
         this.statistics.add(statistic);
@@ -71,7 +72,8 @@ public class ParameterBuilder<X, Y> {
     public FunctionApproximationParameters<
             X, Y,
             SingleTreeIndividual<X, Y>,
-            Assessor<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness>
+            G,
+            Assessor<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness<G>>
     > build() {
         Map.of(
                 "Initializer", this.initialiser,
@@ -84,7 +86,7 @@ public class ParameterBuilder<X, Y> {
         ));
 
 
-        final ParameterBuilder<X, Y> self = this;
+        final ParameterBuilder<X, Y, G> self = this;
         return new FunctionApproximationParameters<>() {
             @Override
             public Initialiser<SingleTreeIndividual<X, Y>> initializer() {
@@ -92,33 +94,35 @@ public class ParameterBuilder<X, Y> {
             }
 
             @Override
-            public Breeder<AssessedIndividual<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness>, SingleTreeIndividual<X, Y>> breeder() {
+            public Breeder<AssessedIndividual<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness<G>>, SingleTreeIndividual<X, Y>> breeder() {
                 return self.breeder;
             }
 
             @Override
-            public Assessor<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness> trainEvaluator() {
+            public Assessor<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness<G>> trainEvaluator() {
                 return self.trainAssessor;
             }
 
             @Override
-            public Assessor<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness> testEvaluator() {
+            public Assessor<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness<G>> testEvaluator() {
                 return self.testAssessor;
             }
 
             @Override
-            public Statistic<AssessedIndividual<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness>, ?> scoreLogger() {
+            public Statistic<AssessedIndividual<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness<G>>, ?> scoreLogger() {
                 final var statistics = List.copyOf(self.statistics);
-                return new Statistic<AssessedIndividual<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness>, Void>() {
+                return new Statistic<AssessedIndividual<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness<G>>, Void>() {
                     @Override
-                    public Void statistic(Population<AssessedIndividual<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness>> population) {
-                        statistics.forEach(s -> s.sideEffect(population));
+                    public Void statistic(Population<AssessedIndividual<X, Y, SingleTreeIndividual<X, Y>, SingleObjectiveFitness<G>>> population) {
+                        statistics.forEach(s -> s.sideEffect(
+                                population));
                         return null;
                     }
 
                     @Override
                     public Consumer<Void> log() {
-                        return _ -> {};
+                        return _ -> {
+                        };
                     }
                 };
             }

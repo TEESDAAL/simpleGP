@@ -7,7 +7,7 @@ import java.util.List;
 /**
  * Common evaluation functions for paired values.
  */
-public enum EvaluationFunctions implements CollectToDouble<DoubleData> {
+public enum CommonEvaluationFunctions implements CollectToDouble<DoubleData> {
     /**
      * Sum absolute error.
      */

@@ -3,6 +3,7 @@ package performance;
 import example.function_approximation.DefaultInitialiser;
 import gp.core.primitive_set.PrimitiveSet;
 import gp.core.primitive_set.PrimitiveSetBuilder;
+import gp.impl.genetic_operator.unit.MaxDepth;
 import org.junit.jupiter.api.Test;
 import util.DataPoint;
 import util.Repeat;
@@ -27,8 +28,11 @@ public class TestNodeEvaluationPerformance {
         final RandomSource rand = RandomSource.of(12);
         final var pop =
                 new DefaultInitialiser<>(
-            rand, primitiveSet, STR, 7
-        ).initialize();
+                        rand,
+                        primitiveSet,
+                        STR,
+                        MaxDepth.of(7)
+                ).initialize();
         System.out.println("WARMUP");
         Repeat.of(
             100,
@@ -39,7 +43,7 @@ public class TestNodeEvaluationPerformance {
         );
 
         final long start = System.currentTimeMillis();
-        final int testEvals = 1000;
+        final int testEvaluations = 1000;
         Repeat.of(
             1000,
             () -> pop.individuals().forEach(p -> p.evaluate(DataPoint.of(
@@ -48,7 +52,7 @@ public class TestNodeEvaluationPerformance {
             ))
         );
 
-        System.out.println(pop.size()*testEvals + " evals in" + (System.currentTimeMillis() - start) + "ms");
+        System.out.println(pop.size()*testEvaluations + " evals in" + (System.currentTimeMillis() - start) + "ms");
         System.out.println("Average individual size: "+ pop.individuals().stream().mapToInt(p -> p.tree().depth()).average().orElse(0.0));
     }
 }

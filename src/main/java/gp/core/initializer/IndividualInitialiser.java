@@ -1,6 +1,7 @@
 package gp.core.initializer;
 
 import gp.Population;
+import gp.impl.genetic_operator.unit.PopulationSize;
 import util.IndividualSet;
 import util.Parallelizeable;
 
@@ -20,15 +21,15 @@ public interface IndividualInitialiser<I> extends Initialiser<I>, Parallelizeabl
      */
     @Override
     default Population<I> initialize() {
-        final ArrayList<I> pop = new ArrayList<>(this.populationSize());
-        for (int i = 0; i < this.populationSize(); i++) {
+        final ArrayList<I> pop = new ArrayList<>(
+                this.populationSize().populationSize()
+        );
+
+        for (int i = 0; i < this.populationSize().populationSize(); i++) {
             pop.add(this.createIndividual());
         }
+
         return Population.of(pop);
-//        return Population.of(
-//                this.generateN(this::createIndividual, this.populationSize())
-//                        .toList()
-//        );
     }
 
     /**
@@ -43,7 +44,8 @@ public interface IndividualInitialiser<I> extends Initialiser<I>, Parallelizeabl
      *
      * @return the population size
      */
-    int populationSize();
+    // JOE: should I unwrap this?
+    PopulationSize populationSize();
 
     /**
      * Wraps initialized individuals with a mapping function.
@@ -67,7 +69,7 @@ public interface IndividualInitialiser<I> extends Initialiser<I>, Parallelizeabl
             }
 
             @Override
-            public int populationSize() {
+            public PopulationSize populationSize() {
                 return self.populationSize();
             }
         };
@@ -97,7 +99,7 @@ public interface IndividualInitialiser<I> extends Initialiser<I>, Parallelizeabl
             }
 
             @Override
-            public int populationSize() {
+            public PopulationSize populationSize() {
                 return inner.populationSize();
             }
 

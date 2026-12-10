@@ -5,8 +5,12 @@ import gp.core.individual.Individual;
 import gp.core.primitive_set.PrimitiveSet;
 import gp.impl.genetic_operator.UnaryGeneticOperator;
 import gp.impl.genetic_operator.crossover.CommonNodeCounts;
+import gp.impl.genetic_operator.crossover.CrossoverUtils;
 import gp.impl.genetic_operator.crossover.PathToNode;
 import gp.impl.genetic_operator.crossover.ValidNodeCounter;
+import gp.impl.genetic_operator.unit.MaxDepth;
+import gp.impl.genetic_operator.unit.MaxTries;
+import gp.impl.genetic_operator.unit.PopulationSize;
 import gp.impl.individual.tree.Node;
 import gp.impl.individual.tree.tree_utils.Path;
 import gp.impl.individual.tree.tree_utils.Root;
@@ -20,12 +24,11 @@ import util.sequence.impls.Solo;
 
 import java.util.Optional;
 
-import static gp.impl.genetic_operator.crossover.Crossover.samplePathToRandomMutationPoint;
 
 /**
  * Subtree mutation operator that replaces a subtree
- * with a new randomly generated one. Guaranteed to
- *
+ * with a new randomly generated one.
+ * If successful it will always produce a tree type compatible with the parent.
  */
 public abstract class SubtreeMutation<
         T, Out,
@@ -44,6 +47,7 @@ public abstract class SubtreeMutation<
     private final PrimitiveSet<T> primitiveSet;
     private final int depthLimit;
     private final int attemptLimit;
+    private final TypeToken<Out> rootReturnType;
 
     protected ValidNodeCounter<T> selectionMethod() {
         return CommonNodeCounts.allValid();
@@ -51,35 +55,38 @@ public abstract class SubtreeMutation<
 
     protected <R> Optional<Node<T, R, ?>> createSubtree(
             TypeToken<R> returnType,
-            int depthLimit
+            MaxDepth depthLimit
     ) {
         return NodeInitialiser.grow(
-                        random,
-                        primitiveSet,
-                        1,
-                        1,
-                        depthLimit,
-                        returnType
-                )
-                .recursivelyConstructIndividual(0, returnType);
+                random,
+                primitiveSet,
+                // population & maxTries are unused
+                PopulationSize.of(1),
+                MaxTries.of(1),
+                depthLimit,
+                returnType
+        ).recursivelyConstructIndividual(0, returnType);
     }
 
     /**
-     * @param random       The random number generator
-     * @param primitiveSet The set of terminals and non-terminals.
-     * @param depthLimit   Maximum depth for generated subtrees
-     * @param attemptLimit Maximum attempts to generate a valid subtree
+     * @param random         The random number generator
+     * @param primitiveSet   The set of terminals and non-terminals.
+     * @param maxDepth       Maximum depth for generated subtrees
+     * @param maxTries       Maximum attempts to generate a valid subtree
+     * @param rootReturnType The type the tree is able to return.
      */
     public SubtreeMutation(
             RandomSource random,
             PrimitiveSet<T> primitiveSet,
-            int depthLimit,
-            int attemptLimit
+            MaxDepth maxDepth,
+            MaxTries maxTries,
+            TypeToken<Out> rootReturnType
     ) {
         this.random = random;
         this.primitiveSet = primitiveSet;
-        this.depthLimit = depthLimit;
-        this.attemptLimit = attemptLimit;
+        this.depthLimit = maxDepth.maxDepth();
+        this.attemptLimit = maxTries.maxTries();
+        this.rootReturnType = rootReturnType;
     }
 
 
@@ -104,7 +111,6 @@ public abstract class SubtreeMutation<
             logMaxAttemptsReached(root, depthLimit, attemptLimit);
             return onFailure(root);
         });
-
     }
 
     private static void logMaxAttemptsReached(
@@ -131,7 +137,7 @@ public abstract class SubtreeMutation<
     ) {
         final Optional<
                 PathToNode
-        > optionalPathToMutationPoint = samplePathToRandomMutationPoint(
+        > optionalPathToMutationPoint = CrossoverUtils.samplePathToRandomMutationPoint(
                 random,
                 root,
                 this.selectionMethod()
@@ -148,13 +154,14 @@ public abstract class SubtreeMutation<
         final int depthOfSelectedNode = pathToMutationPoint.path().size();
 
         final TypeToken<?> returnType = switch (zipper.context()) {
-            case Root<T> _ -> zipper.focus().returnType();
+            case Root<T> _ -> rootReturnType;
             case Path<T> p ->
-                    p.parent().inputTypes().getOrThrow(p.index());
+                    p.parent().inputTypes().getOrThrow(p.indexInParent());
         };
+
         return this.createSubtree(
                 returnType,
-                depthLimit - depthOfSelectedNode
+                MaxDepth.of(depthLimit - depthOfSelectedNode)
         ).map(
                 subtree -> Solo.of(
                         zipper.replaceOrThrow(subtree)

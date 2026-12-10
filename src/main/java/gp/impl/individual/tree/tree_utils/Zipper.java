@@ -258,7 +258,7 @@ record ImmutableZipper<T, N extends Node<T, ?, ?>>(
             ));
             case Path<T> p -> {
                 final TypeToken<?> expected = p.parent().inputTypes().getOrThrow(
-                        p.index()
+                        p.indexInParent()
                 );
                 if (!expected.wrap().isSupertypeOf(replacement.returnType().wrap())) {
                     yield Optional.empty();
@@ -393,11 +393,11 @@ record ImmutableZipper<T, N extends Node<T, ?, ?>>(
             return path.parent();
         }
 
-        return path.parent().withChildOrThrow(focus, path.index());
+        return path.parent().withChildOrThrow(focus, path.indexInParent());
     }
 
     private static <T> Node<T, ?, ?> nodeAtFocusesPosition(Path<T> path) {
-        return path.parent().children().getOrThrow(path.index());
+        return path.parent().children().getOrThrow(path.indexInParent());
     }
 
     private Optional<Zipper<T, ?>> sibling(int delta) {
@@ -405,7 +405,7 @@ record ImmutableZipper<T, N extends Node<T, ?, ?>>(
             case Root<T> _ -> Optional.empty();
             case Path<T> path -> {
                 final NonTerminal<T, ?, ?> newParent = applyUpdatesAndGetParent(path);
-                final int newIndex = path.index() + delta;
+                final int newIndex = path.indexInParent() + delta;
                 yield newParent.children().get(newIndex)
                         .map(child -> new ImmutableZipper<>(
                                 child,

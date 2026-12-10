@@ -11,9 +11,9 @@ import java.util.function.Function;
  * @param score The fitness score
  * @param goal  The optimization goal
  */
-public record DefaultSingleObjectiveFitness(
-        double score, Goal goal
-) implements SingleObjectiveFitness {
+public record SingleObjectiveFitnessImpl<G extends Goal>(
+        double score, G goal
+) implements SingleObjectiveFitness<G> {
     /**
      * Factory method to create a SingleObjectiveFitness instance.
      *
@@ -21,8 +21,11 @@ public record DefaultSingleObjectiveFitness(
      * @param goal  The optimization goal
      * @return A new SingleObjectiveFitness instance
      */
-    public static DefaultSingleObjectiveFitness of(double score, Goal goal) {
-        return new DefaultSingleObjectiveFitness(score, goal);
+    public static <G extends Goal> SingleObjectiveFitnessImpl<G> of(
+            double score,
+            G goal
+    ) {
+        return new SingleObjectiveFitnessImpl<>(score, goal);
     }
 
     /**
@@ -32,7 +35,10 @@ public record DefaultSingleObjectiveFitness(
      * @param mapper The function to map the score
      * @return A new SingleObjectiveFitness with the mapped score and same goal
      */
-    public DefaultSingleObjectiveFitness map(final Function<Double, Double> mapper) {
-        return DefaultSingleObjectiveFitness.of(mapper.apply(this.score()), this.goal());
+    public SingleObjectiveFitnessImpl<G> map(final Function<Double, Double> mapper) {
+        return SingleObjectiveFitnessImpl.of(
+                mapper.apply(this.score()),
+                this.goal()
+        );
     }
 }

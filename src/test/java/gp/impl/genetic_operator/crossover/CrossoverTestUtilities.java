@@ -1,6 +1,9 @@
 package gp.impl.genetic_operator.crossover;
 
 import gp.core.primitive_set.PrimitiveSetBuilder;
+import gp.impl.genetic_operator.unit.MaxDepth;
+import gp.impl.genetic_operator.unit.MaxTries;
+import gp.impl.genetic_operator.unit.PopulationSize;
 import gp.impl.individual.tree.Node;
 import gp.impl.individual.tree.Terminal;
 import gp.impl.initializer.Initialisers;
@@ -43,9 +46,9 @@ public enum CrossoverTestUtilities {;
                         .addBinaryFunction("+", Integer::sum)
                         .addBinaryFunction("-", (a, b) -> a - b)
                         .build(),
-                1,
-                10,
-                maxDepth,
+                PopulationSize.of(1),
+                MaxTries.of(10),
+                MaxDepth.of(maxDepth),
                 INT
         ).createIndividual().tree();
     }

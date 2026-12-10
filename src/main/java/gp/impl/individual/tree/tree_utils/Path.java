@@ -34,7 +34,7 @@ public final class Path<T> implements Context<T> {
         return parent;
     }
 
-    public int index() {
+    public int indexInParent() {
         return index;
     }
 

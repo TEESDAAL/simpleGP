@@ -72,7 +72,7 @@ public interface TypedTriFunction<A, B, C, R>
 
     @Override
     default TypedTriFunction<A, B, C, R> cached() {
-        final Map<Triple<A, B, C>, R> cache = new ConcurrentHashMap<>();
+        final Map<Triple<Object, A, B, C>, R> cache = new ConcurrentHashMap<>();
         return new TypedTriFunctionImpl<>(
                 (a, b, c) -> cache.computeIfAbsent(
                         Triple.of(a, b, c),

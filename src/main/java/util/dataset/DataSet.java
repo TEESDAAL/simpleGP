@@ -11,7 +11,10 @@ import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 import java.util.function.BiFunction;
+import java.util.function.ToDoubleBiFunction;
+import java.util.function.ToIntBiFunction;
 import java.util.stream.Collectors;
+import java.util.stream.DoubleStream;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -85,6 +88,31 @@ public interface DataSet<X, Y> extends Iterable<DataPoint<X, Y>> {
      */
     default <R> Stream<R> zip(BiFunction<X, Y, R> zipper) {
         return this.data().stream().map(datum -> zipper.apply(
+                datum.x(),
+                datum.y()
+        ));
+    }
+    /**
+     * Applies a mapping function to each pair in the dataset.
+     *
+     * @param zipper the function that combines x and y values
+     * @return a stream of mapped values
+     */
+    default IntStream zipToInt(ToIntBiFunction<X, Y> zipper) {
+        return this.data().stream().mapToInt(datum -> zipper.applyAsInt(
+                datum.x(),
+                datum.y()
+        ));
+    }
+
+    /**
+     * Applies a mapping function to each pair in the dataset.
+     *
+     * @param zipper the function that combines x and y values
+     * @return a stream of mapped values
+     */
+    default DoubleStream zipToDouble(ToDoubleBiFunction<X, Y> zipper) {
+        return this.data().stream().mapToDouble(datum -> zipper.applyAsDouble(
                 datum.x(),
                 datum.y()
         ));
