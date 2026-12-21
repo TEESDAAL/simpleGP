@@ -1,6 +1,7 @@
 package gp.impl.individual.tree;
 
 import com.google.common.reflect.TypeToken;
+import gp.core.primitive_set.PrimitiveSet;
 import gp.impl.individual.tree.non_terminals.BinaryNode;
 import gp.impl.individual.tree.non_terminals.QuaternaryNode;
 import gp.impl.individual.tree.non_terminals.TrinaryNode;
@@ -18,11 +19,35 @@ import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
 public sealed interface Node<
         T, R,
         Self extends Node<T, R, Self>
 > permits Terminal, NonTerminal {
     Mutable<Integer> CACHE_HITS = Mutable.of(0);
+
+    static <T, R> Node<T, R, ?> fromLispString(
+            String lispTree,
+            PrimitiveSet<T> primitiveSet,
+            EphemeralRandomConstantParser<T> ephemeralRandomConstantParser,
+            TypeToken<R> returnType
+    ) {
+        return IntermediateParsingForm.from(lispTree)
+                .createNode(
+                        primitiveSet,
+                        ephemeralRandomConstantParser,
+                        returnType
+                );
+    }
+
+    static <T, R> Stream<Node<T, R, ?>> everyLispStringReconstruction(
+            String lispTree,
+            PrimitiveSet<T> primitiveSet,
+            TypeToken<R> returnType
+    ) {
+        return IntermediateParsingForm.from(lispTree)
+                .createAllReconstructions(primitiveSet, returnType);
+    }
 
     static <T, R> Terminal<T, R> term(
             String name,
@@ -116,6 +141,7 @@ public sealed interface Node<
     int depth();
 
     int size();
+    // "(+ (+ (* AT_TD S_FB) (+ (* AT_TD S_FB) (- (* AT_TD S_FB) AT_DCA))) (+ (- (+ A_Cap (- A_BB T_TR)) AT_DCA) AT_TD))",
 
     default String toLispExpression() {
         return this.visit(new TreeVisitor<>() {
@@ -126,9 +152,13 @@ public sealed interface Node<
 
             @Override
             public String nonTerminal(NonTerminal<T, R, ?> nonTerm) {
-                return nonTerm.name() + nonTerm.children().stream()
-                        .map(Node::toLispExpression)
-                        .collect(Collectors.joining(", ", "(", ")"));
+                return "("
+                       + nonTerm.name()
+                       + " "
+                       + nonTerm.children().stream()
+                               .map(Node::toLispExpression)
+                               .collect(Collectors.joining(" "))
+                       + ")";
             }
         });
     }

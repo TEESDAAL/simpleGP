@@ -38,16 +38,20 @@ public final class BinaryNode<T, A, B, R> implements NonTerminal<
     private final int depth;
     private final int size;
 
+    private final BinaryNodeKey<T, A, B, R> key;
+
     private BinaryNode(
             String name,
             TypedBiFunction<A, B, R> combiner,
             Node<T, A, ?> leftChild,
-            Node<T, B, ?> rightChild
+            Node<T, B, ?> rightChild,
+            BinaryNodeKey<T, A, B, R> key
     ) {
         this.name = name;
         this.combiner = combiner;
         this.leftChild = leftChild;
         this.rightChild = rightChild;
+        this.key = key;
         this.depth = Math.max(leftChild.depth(), rightChild.depth()) + 1;
         this.size = leftChild.size() + rightChild.size() + 1;
     }
@@ -59,11 +63,18 @@ public final class BinaryNode<T, A, B, R> implements NonTerminal<
             Node<T, A, ?> leftChild,
             Node<T, B, ?> rightChild
     ) {
+        final var key = new BinaryNodeKey<>(name, combiner, leftChild, rightChild);
         return (BinaryNode<T, A, B, R>) WEAK_CACHE.computeIfAbsent(
-                new BinaryNodeKey<>(name, combiner, leftChild, rightChild),
+                key,
                 _ -> {
                     CACHE_HITS.update(i -> i + 1);
-                    return new BinaryNode<>(name, combiner, leftChild, rightChild);
+                    return new BinaryNode<>(
+                            name,
+                            combiner,
+                            leftChild,
+                            rightChild,
+                            key
+                    );
                 }
         );
     }

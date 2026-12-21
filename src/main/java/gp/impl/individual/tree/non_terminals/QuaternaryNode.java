@@ -40,13 +40,16 @@ public final class QuaternaryNode<T, A, B, C, D, R> implements NonTerminal<
     private final int depth;
     private final int size;
 
+    private final QuaternaryNodeKey<T, A, B, C, D, R> key;
+
     private QuaternaryNode(
             String name,
             TypedQuadFunction<A, B, C, D, R> combiner,
             Node<T, A, ?> leftChild,
             Node<T, B, ?> middleLeftChild,
             Node<T, C, ?> middleRightChild,
-            Node<T, D, ?> rightChild
+            Node<T, D, ?> rightChild,
+            QuaternaryNodeKey<T, A, B, C, D, R> key
     ) {
         this.name = name;
         this.combiner = combiner;
@@ -54,6 +57,7 @@ public final class QuaternaryNode<T, A, B, C, D, R> implements NonTerminal<
         this.middleLeftChild = middleLeftChild;
         this.middleRightChild = middleRightChild;
         this.rightChild = rightChild;
+        this.key = key;
         this.size = leftChild.size()
                     + middleLeftChild.size()
                     + middleRightChild.size()
@@ -76,22 +80,24 @@ public final class QuaternaryNode<T, A, B, C, D, R> implements NonTerminal<
             Node<T, C, ?> middleRight,
             Node<T, D, ?> right
     ) {
+        final var key = new QuaternaryNodeKey<>(
+                name,
+                combiner,
+                left,
+                middleLeft,
+                middleRight,
+                right
+        );
         return (QuaternaryNode<T, A, B, C, D, R>) WEAK_CACHE.computeIfAbsent(
-                new QuaternaryNodeKey<>(
-                        name,
-                        combiner,
-                        left,
-                        middleLeft,
-                        middleRight,
-                        right
-                ),
+                key,
                 _ -> new QuaternaryNode<>(
                     name,
                     combiner,
                     left,
                     middleLeft,
                     middleRight,
-                    right
+                    right,
+                    key
                 )
         );
     }

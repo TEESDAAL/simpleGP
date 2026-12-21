@@ -1,7 +1,9 @@
 package util.stream_util;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 public enum Product {;
@@ -24,6 +26,30 @@ public enum Product {;
     ) {
         return l1.stream()
                 .flatMap(a -> l2.stream().map(b -> f.apply(a, b)));
+    }
+
+    public static <E, R> Stream<R> of(
+            List<List<E>> l1,
+            Function<List<E>, R> combiner
+    ) {
+        return cartesianProduct(l1)
+                .map(combiner);
+    }
+
+    private static <E> Stream<List<E>> cartesianProduct(List<List<E>> lists) {
+        if (lists.isEmpty()) {
+            return Stream.of(List.of());
+        }
+
+        return cartesianProduct(lists.subList(1, lists.size()))
+                .flatMap(rest -> lists.getFirst().stream()
+                        .map(element -> {
+                            final List<E> result = new ArrayList<>();
+                            result.add(element);
+                            result.addAll(rest);
+                            return result;
+                        })
+                );
     }
 
     /**

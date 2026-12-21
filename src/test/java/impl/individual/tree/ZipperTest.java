@@ -9,8 +9,9 @@ import util.typed_function.TypedTriFunction;
 
 import static gp.impl.individual.tree.tree_utils.CommonTypeTokens.DOUBLE;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-record DataPoint(double x, double y) {
-}
+
+record DataPoint(double x, double y) {}
+
 public class ZipperTest {
     private static final Terminal<DataPoint, Double> x = Node.term(
             "x",

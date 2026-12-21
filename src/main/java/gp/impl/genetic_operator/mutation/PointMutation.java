@@ -2,6 +2,7 @@ package gp.impl.genetic_operator.mutation;
 
 import com.google.common.reflect.TypeToken;
 import gp.core.individual.Individual;
+import gp.core.initializer.TypedTerminal;
 import gp.core.primitive_set.PrimitiveSet;
 import gp.impl.genetic_operator.UnaryGeneticOperator;
 import gp.impl.genetic_operator.crossover.CrossoverUtils;
@@ -123,7 +124,7 @@ public abstract class PointMutation<
                 return RandomSampler.sample(
                         primitiveSet.terminalsOfType(parentInputType),
                         random
-                ).map(t -> Terminal.of(t.name(), t.terminal(), t.returnType()));
+                ).map(TypedTerminal::toTerminal);
             }
 
             @Override
@@ -172,9 +173,10 @@ public abstract class PointMutation<
                     ) {
 
                         // Has to match because of the filter above
-                        //noinspection unchecked
                         return Optional.of(
-                                (NonTerminal<T, R, ?>) children.next()
+                                children.next()
+                                        .castToReturnType(returnType)
+                                        .get()
                         );
                     }
                 }

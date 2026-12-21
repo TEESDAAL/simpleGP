@@ -1,6 +1,7 @@
 package gp.core.initializer;
 
 import com.google.common.reflect.TypeToken;
+import gp.impl.individual.tree.Terminal;
 import util.Cache;
 
 import java.util.Map;
@@ -93,6 +94,10 @@ public final class TypedTerminal<T, R> {
 
     public String name() {
         return name;
+    }
+
+    public Terminal<T, R> toTerminal() {
+        return Terminal.of(this.name, this.terminal, this.returnType);
     }
 
     public Function<T, R> terminal() {

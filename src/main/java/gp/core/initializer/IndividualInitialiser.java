@@ -5,8 +5,8 @@ import gp.impl.genetic_operator.unit.PopulationSize;
 import util.IndividualSet;
 import util.Parallelizeable;
 
-import java.util.ArrayList;
 import java.util.function.Function;
+import java.util.stream.IntStream;
 
 /**
  * Initializer for creating populations of individuals.
@@ -21,15 +21,9 @@ public interface IndividualInitialiser<I> extends Initialiser<I>, Parallelizeabl
      */
     @Override
     default Population<I> initialize() {
-        final ArrayList<I> pop = new ArrayList<>(
-                this.populationSize().populationSize()
-        );
-
-        for (int i = 0; i < this.populationSize().populationSize(); i++) {
-            pop.add(this.createIndividual());
-        }
-
-        return Population.of(pop);
+        return IntStream.range(0, this.populationSize().populationSize())
+                .mapToObj(_ -> this.createIndividual())
+                .collect(Population.toPopulation());
     }
 
     /**

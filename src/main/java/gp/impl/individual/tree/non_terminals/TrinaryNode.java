@@ -37,18 +37,22 @@ public final class TrinaryNode<T, A, B, C, R> implements NonTerminal<
     private final int size;
     private final int depth;
 
+    private final TrinaryNodeKey<T, A, B, C, R> key;
+
     TrinaryNode(
             String name,
             TypedTriFunction<A, B, C, R> combiner,
             Node<T, A, ?> leftChild,
             Node<T, B, ?> middleChild,
-            Node<T, C, ?> rightChild
+            Node<T, C, ?> rightChild,
+            TrinaryNodeKey<T, A, B, C, R> key
     ) {
         this.name = name;
         this.combiner = combiner;
         this.leftChild = leftChild;
         this.middleChild = middleChild;
         this.rightChild = rightChild;
+        this.key = key;
         this.size = leftChild.size() + middleChild.size() + rightChild.size() + 1;
         this.depth = Math.max(
                 leftChild.depth(),
@@ -64,8 +68,10 @@ public final class TrinaryNode<T, A, B, C, R> implements NonTerminal<
             Node<T, B, ?> middleChild,
             Node<T, C, ?> rightChild
     ) {
+        final var key = new TrinaryNodeKey<>(name, combiner, leftChild, middleChild, rightChild);
         return (TrinaryNode<T, A, B, C, R>) WEAK_CACHE.computeIfAbsent(
-                new TrinaryNodeKey<>(name, combiner, leftChild, middleChild, rightChild),
+                key,
+                // unused to avoid cast
                 _ -> {
                     CACHE_HITS.update(i -> i + 1);
 
@@ -74,7 +80,8 @@ public final class TrinaryNode<T, A, B, C, R> implements NonTerminal<
                             combiner,
                             leftChild,
                             middleChild,
-                            rightChild
+                            rightChild,
+                            key
                     );
                 }
         );

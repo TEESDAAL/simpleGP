@@ -6,6 +6,7 @@ import java.lang.reflect.Array;
 import java.util.Arrays;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -172,6 +173,16 @@ public enum ArrayUtils {;
     public static boolean contains(int[] elements, int element) {
         for (final int e : elements) {
             if (e == element) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static <T> boolean contains(T[] elements, T element) {
+        for (final T e : elements) {
+            if (Objects.equals(e, element)) {
                 return true;
             }
         }

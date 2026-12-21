@@ -33,16 +33,20 @@ public final class UnaryNode<T, A, R> implements NonTerminal<
     private final int depth;
     private final int size;
 
+    private final UnaryNodeKey<T, A, R> key;
+
     private UnaryNode(
             String name,
             TypedFunction<A, R> combiner,
-            Node<T, A, ?> input
+            Node<T, A, ?> input,
+            UnaryNodeKey<T, A, R> key
     ) {
         this.name = name;
         this.combiner = combiner;
         this.input = input;
         this.depth = input.depth() + 1;
         this.size = input.size() + 1;
+        this.key = key;
     }
 
     @SuppressWarnings("unchecked")
@@ -51,11 +55,12 @@ public final class UnaryNode<T, A, R> implements NonTerminal<
             TypedFunction<A, R> combiner,
             Node<T, A, ?> input
     ) {
+        final var key = new UnaryNodeKey<>(name, combiner, input);
         return (UnaryNode<T, A, R>) WEAK_CACHE.computeIfAbsent(
-                new UnaryNodeKey<>(name, combiner, input),
+                key,
                 _ -> {
                     CACHE_HITS.update(i -> i + 1);
-                    return new UnaryNode<>(name, combiner, input);
+                    return new UnaryNode<>(name, combiner, input, key);
                 }
         );
     }
@@ -77,7 +82,7 @@ public final class UnaryNode<T, A, R> implements NonTerminal<
             return Optional.empty();
         }
         return Optional.of(this.withInput(
-                (Node<T, A, ?>) child.castToReturnTypeOrThrow(combiner.inputType())
+               child.<A>castToReturnTypeOrThrow(combiner.inputType())
         ));
     }
 
@@ -99,7 +104,7 @@ public final class UnaryNode<T, A, R> implements NonTerminal<
         );
 
         return this.withInput(
-                child.castToReturnTypeOrThrow(combiner.inputType())
+                child.<A>castToReturnTypeOrThrow(combiner.inputType())
         );
     }
 
